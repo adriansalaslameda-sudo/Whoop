@@ -179,8 +179,11 @@ const num=s=>{if(s==null)return null;s=String(s).replace(/[\s ]/g,'').replace(/
 const hours=v=>v==null?null:v>2000?v/3600:v>24?v/60:v;
 const normDate=s=>{s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return null;};
 const parseLines=txt=>{const out={};String(txt).split(/\r?\n|\|/).forEach(l=>{const p=l.split(';');if(p.length<3)return;const d=normDate(p[0]);if(!d)return;
- if(p[4]&&/[a-záéíóúñ]/i.test(p[4])){const dur=x=>{x=String(x||'').trim();if(x.includes(':')){const q=x.split(':').map(n=>parseFloat(n.replace(',','.'))||0);return q.reduce((a,b)=>a*60+b,0);}return num(x)||0;};const vs=p[4].split('/'),ds=(p[5]||'').split('/').map(dur);let tot=0,deep=0,rem=0;vs.forEach((v,i)=>{const s=ds[i]||0,t=v.trim().toLowerCase();if(!t||/vigilia|despiert|cama|awake|inbed|in bed/.test(t))return;tot+=s;if(/profund|deep/.test(t))deep+=s;if(/rem/.test(t))rem+=s;});
-  const h=x=>(x/3600).toFixed(2);p.splice(4,2,tot?h(tot):'',deep?h(deep):'',rem?h(rem):'');}const o={};F.slice(1).forEach((f,i)=>{let v=num(p[i+1]);if(v!=null&&ZERO_NULL.includes(f)&&v===0)v=null;o[f]=v;});
+ if(p[4]&&/[a-záéíóúñ]/i.test(p[4])){const dur=x=>{x=String(x||'').trim();if(x.includes(':')){const q=x.split(':').map(n=>parseFloat(n.replace(',','.'))||0);return q.reduce((a,b)=>a*60+b,0);}return num(x)||0;};const vs=p[4].split('/'),ds=(p[5]||'').split('/').map(dur);
+  const st=(p[12]||'').trim()?p[12].split('/'):null,[Y,M,D]=d.split('-').map(Number),win0=new Date(Y,M-1,D-1,18,0).getTime(),win1=new Date(Y,M-1,D,14,0).getTime();
+  const when=x=>{x=String(x||'').trim();let m=x.match(/(\d{4})-(\d{1,2})-(\d{1,2})\D+(\d{1,2}):(\d{2})/);if(m)return new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime();m=x.match(/^(\d{1,2})\D+(\d{1,2}):(\d{2})/);if(m){let mo=M-1,yy=Y;if(+m[1]>D){mo--;if(mo<0){mo=11;yy--;}}return new Date(yy,mo,+m[1],+m[2],+m[3]).getTime();}return null;};
+  let tot=0,deep=0,rem=0;vs.forEach((v,i)=>{const s=ds[i]||0,t=v.trim().toLowerCase();if(st){const w=when(st[i]);if(w==null||w<win0||w>=win1)return;}if(!t||/vigilia|despiert|cama|awake|inbed|in bed/.test(t))return;tot+=s;if(/profund|deep/.test(t))deep+=s;if(/rem/.test(t))rem+=s;});
+  const h=x=>(x/3600).toFixed(2);p.splice(4,2,tot?h(tot):'',deep?h(deep):'',rem?h(rem):'');p.length=Math.min(p.length,13);}const o={};F.slice(1).forEach((f,i)=>{let v=num(p[i+1]);if(v!=null&&ZERO_NULL.includes(f)&&v===0)v=null;o[f]=v;});
  ['sueno','profundo','rem'].forEach(f=>o[f]=hours(o[f]));if(o.grasa!=null&&o.grasa<1)o.grasa*=100;out[d]=o;});return out;};
 
 let DB=store.get('miappD',{});let fromLink=0;
