@@ -204,7 +204,7 @@ const parseLines=txt=>{const out={};String(txt).split(/\r?\n|\|/).forEach(l=>{co
  if(!('acostarse' in o))['sueno','profundo','rem'].forEach(f=>o[f]=hours(o[f]));
  if(o.grasa!=null&&o.grasa<1)o.grasa*=100;
  EX.forEach((f,i)=>{const raw=extra[i];let v=(f==='mindful'||f==='pie')?dur(raw):num(raw);if(v==null){o[f]=null;return;}
-  if(f==='spo2'&&v<=1)v*=100;if(f==='mindful'&&String(raw).includes(':'))v/=60;if(f==='pie'&&String(raw).includes(':'))v/=60;
+  if(f==='spo2'&&v<=1)v*=100;if((f==='mindful'||f==='pie')&&(String(raw).includes(':')||v>1440))v/=60;
   if(['resp','spo2','temp','caminar','fcmax','fcmin','fcmed'].includes(f)&&v===0)v=null;o[f]=v;});
  out[d]=o;});return out;};
 
@@ -371,7 +371,7 @@ const _cien=R.ciencia;R.ciencia=()=>{_cien();const out=[];const push=(n,v,ok,f,s
  const rp=M.filter(x=>x.pasos!=null).sort((a,b)=>b.pasos-a.pasos)[0];if(rp)add('Tu récord de pasos del mes',fmt(rp.pasos),dlabel(rp.d));
  const lo=M.filter(x=>x.fcmin!=null).sort((a,b)=>a.fcmin-b.fcmin)[0];if(lo)add('Tu pulso más bajo del mes',`${fmt(lo.fcmin)} ppm`,dlabel(lo.d));
  const hi=M.filter(x=>x.fcmax!=null).sort((a,b)=>b.fcmax-a.fcmax)[0];if(hi)add('Tu pulso más alto del mes',`${fmt(hi.fcmax)} ppm`,dlabel(hi.d));
- const sx7=sumv(vals(days.slice(-7),'sexo')),sx30=sumv(vals(M,'sexo'));if(vals(M,'sexo').length)add('Actividad sexual',`${fmt(sx7)} ${sx7===1?'vez':'veces'} esta semana`,`${fmt(sx30)} en los últimos 30 días. Se apunta en Salud › Explorar › Seguimiento del ciclo › Actividad sexual.`);
+ const sx7=sumv(vals(days.slice(-7),'sexo')),sx30=sumv(vals(M,'sexo'));if(vals(M,'sexo').length)add('Actividad sexual',`${fmt(sx7)} ${sx7===1?'vez':'veces'} esta semana`,`${fmt(sx30)} en los últimos 30 días. Se apunta en Salud › Explorar › busca «Actividad sexual» › Añadir datos.`);
  const md=sumv(vals(M,'mindful'));if(md)add('Atención plena en 30 días',`${fmt(md)} min`);
  const pie=last.pie;if(pie!=null)add('Tiempo de pie',hm(pie/60),'Hoy, según el Apple Watch.');
  document.getElementById('cur').innerHTML=c.join('')||'<div class="empty">Aparecerán cuando el atajo envíe los datos nuevos.</div>';};
