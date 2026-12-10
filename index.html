@@ -206,6 +206,8 @@ const parseLines=txt=>{const out={};String(txt).split(/\r?\n|\|/).forEach(l=>{co
  EX.forEach((f,i)=>{const raw=extra[i];let v=(f==='mindful'||f==='pie')?dur(raw):num(raw);if(v==null){o[f]=null;return;}
   if(f==='spo2'&&v<=1)v*=100;if(f==='km'&&v>200)v/=1000;if((f==='mindful'||f==='pie')&&(String(raw).includes(':')||v>1440))v/=60;
   if(['resp','spo2','temp','caminar','fcmax','fcmin','fcmed'].includes(f)&&v===0)v=null;o[f]=v;});
+ const hrs=(vr,hr)=>{const V=String(vr||'').split('/'),H=String(hr||'').split('/'),arr=Array(24).fill(null);if(!vr)return null;let n=0;V.forEach((x,i)=>{const v=num(x),hs=H[i]||'';if(v==null)return;if(/\d{4}-\d{2}-\d{2}/.test(hs)&&!hs.includes(d))return;const m=hs.match(/(\d{1,2}):\d{2}/)||hs.trim().match(/^(\d{1,2})$/);if(!m)return;const h=+m[1];if(h<0||h>23)return;arr[h]=(arr[h]||0)+v;n++;});return n?arr:null;};
+ o.hrH=hrs(extra[15],extra[16]);o.stH=hrs(extra[17],extra[18]);
  out[d]=o;});return out;};
 
 let DB=store.get('miappD',{});let fromLink=0;
@@ -336,6 +338,31 @@ const _hoy=R.hoy;R.hoy=()=>{_hoy();const t=last,sg=sick();
  const it=[['Esfuerzo',t.esf!=null?t.esf+' / 100':'—'],['Energía activa',t.kcal!=null?fmt(t.kcal)+' kcal':'—'],['Distancia',t.km!=null?fmt(t.km,1)+' km':'—'],['Pulso máx · mín',t.fcmax!=null?`${fmt(t.fcmax)} · ${fmt(t.fcmin)}`:'—'],['De pie',t.pie!=null?hm(t.pie/60):'—'],['Ruido medio',t.ruido!=null?fmt(t.ruido)+' dB':'—'],['Atención plena',t.mindful!=null?fmt(t.mindful)+' min':'—'],['Actividad sexual',t.sexo!=null?fmt(t.sexo)+(t.sexo===1?' vez':' veces'):'—']].filter(x=>x[1]!=='—');
  document.getElementById('hoyMore').innerHTML=it.length?`<h2 style="color:#fff">Más de hoy</h2><div class="g2">${it.map(([k,v])=>`<div class="glass"><p class="k">${k}</p><p class="v" style="font-size:18px">${v}</p></div>`).join('')}</div>${t.esf!=null?'<p class="sub" style="font-size:11px;margin-top:8px">Esfuerzo: tu energía activa de hoy frente a tu media de 30 días (fórmula de la app). 50–60 es un día normal para ti.</p>':''}`:'';};
 
+
+const hrDay=()=>{const t=last,H=t.hrH;if(!H)return '';const S=t.stH||Array(24).fill(null);
+ const rhr=t.pulso??t.fcmin??60,mx=208-0.7*(+P.edad||30),res=Math.max(20,mx-rhr),wk=t.despertar!=null?Math.floor(t.despertar/60):7;
+ const now=new Date(),hnow=t.d===iso(now)?now.getHours():23;let h='';
+ // ritmo 24h
+ const vals=H.filter(v=>v!=null),lo=Math.min(...vals)-5,hi=Math.max(...vals)+5,bw=100/24;
+ h+=`<div class="card"><p class="n">Tu pulso hora a hora</p><svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:120px;margin-top:10px" aria-hidden="true">${H.map((v,i)=>v==null?'':`<rect x="${(i*bw+.3).toFixed(2)}" y="${(40-(v-lo)/(hi-lo)*38).toFixed(2)}" width="${(bw-.6).toFixed(2)}" height="${((v-lo)/(hi-lo)*38).toFixed(2)}" rx=".6" fill="${i<wk?'#7A2410':(S[i]||0)>500?'#E8561F':'#F2B59A'}"/>`).join('')}</svg><div class="tiny"><span>0 h</span><span>6</span><span>12</span><span>18</span><span>23 h</span></div><p class="ex"><span style="color:#7A2410">■</span> durmiendo · <span style="color:#E8561F">■</span> moviéndote (más de 500 pasos esa hora) · <span style="color:#F2B59A">■</span> quieto. Media de cada hora según el Apple Watch.</p></div>`;
+ // caída nocturna
+ const night=H.slice(0,Math.max(1,wk)).filter(v=>v!=null),day=H.slice(Math.min(23,wk+1),22).filter((v,i)=>v!=null),dayQ=day.filter((v,i)=>true);
+ if(night.length>=2&&day.length>=3){const nm=mean(night),dm=mean(day),dip=Math.round((dm-nm)/dm*100);
+  h+=`<div class="card"><div class="h"><p class="n">Cuánto baja tu pulso al dormir</p><b style="font-size:20px">${dip} %</b></div><div class="row"><span>Media durmiendo</span><b>${fmt(nm)} ppm</b></div><div class="row"><span>Media de día</span><b>${fmt(dm)} ppm</b></div><p class="ex">Lo normal es que el pulso baje claramente por la noche. ${dip>=10?'El tuyo baja bien.':'Hoy ha bajado poco: puede pasar tras alcohol, cenas tarde, estrés o ejercicio intenso por la noche.'} Una bajada pequeña de forma habitual se ha asociado a mayor mortalidad (Ben-Dov et al., Arch Intern Med 2007).</p></div>`;}
+ // estrés / calma
+ const aw=[];for(let i=wk+1;i<=Math.min(hnow,23);i++)if(H[i]!=null)aw.push(i);
+ if(aw.length>=3){const tense=aw.filter(i=>(S[i]??0)<100&&H[i]>rhr+0.2*res),calm=Math.round(100*(1-tense.length/aw.length));
+  h+=card('Calma',calm,`Horas despierto en las que tu pulso estuvo alto (más de ${fmt(rhr+0.2*res)} ppm) sin que te movieras: ${tense.length?tense.map(i=>i+' h').join(', '):'ninguna'}. Un pulso alto estando quieto puede deberse a estrés, café, calor o haber comido mucho. Fórmula de la app: 100 = ninguna hora así.`,`${tense.length} de ${aw.length} h`);}
+ // batería
+ const r0=recAt(L);let b=r0??(t.sueno!=null?Math.min(100,Math.round(t.sueno/8*80)):60);const curve=[];
+ for(let i=wk;i<=Math.min(hnow,23);i++){if(H[i]!=null){const load=Math.max(0,(H[i]-rhr)/res);b-=1+12*load;}else b-=1;b=Math.max(0,b);curve.push(b);}
+ if(curve.length>=2){const pts=curve.map((v,i)=>`${(i/(curve.length-1)*100).toFixed(1)},${(40-v*.38).toFixed(1)}`).join(' ');
+  h+=`<div class="card"><div class="h"><p class="n">Batería del cuerpo</p><b style="font-size:24px">${Math.round(b)}</b></div><svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:90px;margin-top:8px" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#E8561F" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><div class="tiny"><span>${wk} h (despertar)</span><span>${Math.min(hnow,23)} h</span></div><p class="ex">Empieza en tu nota de recuperación${r0==null?' (o en tu sueño si aún no hay 3 días)':''} y se va gastando cada hora: poco si estás tranquilo, más cuanto más alto va tu pulso. Fórmula de la app, sirve para ver cómo te desgasta el día, no es una medida médica.</p></div>`;}
+ // picos
+ const pk=H.map((v,i)=>({v,i})).filter(x=>x.v!=null&&x.i>=wk).sort((a,c)=>c.v-a.v).slice(0,3);
+ if(pk.length)h+=`<div class="card"><p class="n">Tus picos de hoy</p>${pk.map(x=>`<div class="row"><span>${x.i}:00–${x.i+1}:00</span><b>${fmt(x.v)} ppm · ${(S[x.i]??0)>500?'moviéndote':'quieto'}</b></div>`).join('')}<p class="ex">Las horas con el pulso medio más alto. Si eran en reposo, piensa qué pasaba en ese momento.</p></div>`;
+ return `<h2 style="color:#fff">Tu día hora a hora</h2>`+h;};
+const _hoy2=R.hoy;R.hoy=()=>{_hoy2();document.getElementById('hoyMore').innerHTML+=hrDay();};
 const _recup=R.recup;R.recup=()=>{_recup();document.getElementById('rparts').innerHTML+=bandCard(L,'Respiración dormido','resp','/min',true,1,'Si sube varias noches seguidas puede ser señal de que te estás poniendo malo.')+bandCard(L,'Oxígeno en sangre','spo2',' %',false,0,'Normalmente entre 95 y 100 %.')+bandCard(L,'Temperatura de la muñeca','temp',' °C',true,2,'Medida mientras duermes. Subidas claras pueden indicar fiebre, inflamación o el ciclo menstrual.');};
 
 const _sueno=R.sueno;R.sueno=()=>{_sueno();const t=last,el=document.getElementById('sBody');let h='';
