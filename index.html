@@ -204,7 +204,7 @@ const parseLines=txt=>{const out={};String(txt).split(/\r?\n|\|/).forEach(l=>{co
  if(!('acostarse' in o))['sueno','profundo','rem'].forEach(f=>o[f]=hours(o[f]));
  if(o.grasa!=null&&o.grasa<1)o.grasa*=100;
  EX.forEach((f,i)=>{const raw=extra[i];let v=(f==='mindful'||f==='pie')?dur(raw):num(raw);if(v==null){o[f]=null;return;}
-  if(f==='spo2'&&v<=1)v*=100;if((f==='mindful'||f==='pie')&&(String(raw).includes(':')||v>1440))v/=60;
+  if(f==='spo2'&&v<=1)v*=100;if(f==='km'&&v>200)v/=1000;if((f==='mindful'||f==='pie')&&(String(raw).includes(':')||v>1440))v/=60;
   if(['resp','spo2','temp','caminar','fcmax','fcmin','fcmed'].includes(f)&&v===0)v=null;o[f]=v;});
  out[d]=o;});return out;};
 
@@ -238,7 +238,7 @@ const avg30=f=>{const a=vals(last30,f);return a.length?mean(a):null;};
 const lastVal=f=>{for(let i=L;i>=0;i--)if(days[i][f]!=null)return {v:days[i][f],d:days[i].d};return null;};
 const prevVal=(f,before)=>{for(let i=L;i>=0;i--)if(days[i][f]!=null&&days[i].d<before)return {v:days[i][f],d:days[i].d};return null;};
 const fmt=(v,dec=0)=>v==null?'—':Number(v).toLocaleString('de-DE',{minimumFractionDigits:dec,maximumFractionDigits:dec});
-const hm=h=>{if(h==null)return '—';const m=Math.round(h*60);return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`;};
+const hm=h=>{if(h==null)return '—';const m=Math.round(h*60);return m<60?`${m} min`:`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`;};
 const word=v=>v==null?['Sin datos','#EDE3DC','#6B5E56']:v>=67?['Bien','var(--okb)','var(--ok)']:v>=34?['Regular','var(--midb)','var(--mid)']:['Mal','var(--badb)','var(--bad)'];
 const badge=v=>{const[w,b,c]=word(v);return `<span class="pill" style="background:${b};color:${c}">${w}</span>`;};
 const dlabel=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});};
@@ -286,7 +286,7 @@ R.progreso=()=>{document.getElementById('demoProg').innerHTML=DEMO?demoMsg:'';co
  const S=[['Recuperación media','rec','','up','#E8561F',0,'Cuanto más alta, mejor te recuperas de un día para otro.'],['Horas de sueño','sueno',' h','up','#7A2410',1,'Lo recomendado para un adulto son 7 h o más.'],['Pulso en reposo','pulso',' ppm','down','#C23A14',0,'Aquí, bajar es bueno: tu corazón trabaja menos en reposo.'],['Variabilidad del pulso','vfc',' ms','up','#3F7FAE',0,'Si sube, tu cuerpo se adapta mejor al estrés.'],['Pasos al día','pasos','','up','#E8561F',0,'Media diaria de cada semana.'],['Minutos de ejercicio a la semana','ejercicio',' min','bar','#F2B59A',0,'La línea discontinua son los 150 minutos semanales que recomienda la OMS.'],['VO2 máx','vo2','','up','#3FAE5C',1,'Tu forma aeróbica, según el Apple Watch.']];
  document.getElementById('plots').innerHTML=S.map(([n,f,u,dir,col,dec,ex])=>{const d=W.map(w=>{const a=vals(w,f);return a.length?(dir==='bar'?a.reduce((s,x)=>s+x,0):mean(a)):null;});const pts=d.filter(v=>v!=null);
   let chip='';if(pts.length>1){const ch=pts[pts.length-1]-pts[0],good=dir==='down'?ch<0:ch>0,c=Math.abs(ch)<1e-9?['#EDE3DC','var(--mut)']:good?['var(--okb)','var(--ok)']:['var(--badb)','var(--bad)'];chip=`<span class="pill" style="background:${c[0]};color:${c[1]}">${ch>0?'▲':ch<0?'▼':'='} ${fmt(Math.abs(ch),dec)}${u}</span>`;}
-  return `<div class="card"><div class="h"><div><p class="n">${n}</p><p style="margin:2px 0 0;font-size:24px;font-weight:700">${pts.length?fmt(pts[pts.length-1],dec)+u:'—'}</p></div>${chip}</div>${plot(d,col,dir==='bar',dir==='bar'?150:null)}<div class="wk">${W.map((w,i)=>`<span>${i===7?'Esta':'S'+(i+1)}</span>`).join('')}</div><p class="ex">${ex}</p></div>`;}).join('');};
+  return `<div class="card"><div class="h"><div><p class="n">${n}</p><p style="margin:2px 0 0;font-size:24px;font-weight:700">${pts.length?fmt(pts[pts.length-1],dec)+u:'—'}</p></div>${chip}</div>${pts.length>1?plot(d,col,dir==='bar',dir==='bar'?150:null)+`<div class="wk">${W.map((w,i)=>`<span>${i===7?'Esta':'S'+(i+1)}</span>`).join('')}</div>`:'<p class="ex" style="margin-top:12px">La gráfica aparecerá cuando tengas datos de al menos 2 semanas.</p>'}<p class="ex">${ex}</p></div>`;}).join('');};
 
 R.sueno=()=>{const t=last,s30=vals(last30,'sueno'),m=mean(s30);document.getElementById('sTit').textContent='Noche que terminó el '+dlabel(t.d);
  const sc=t.sueno!=null?Math.round(Math.min(100,t.sueno/8*100)):null;
@@ -353,7 +353,7 @@ const _prog=R.progreso;R.progreso=()=>{_prog();const W=weeks();
  document.getElementById('plots').innerHTML+=S.map(([n,f,u,dir,col,dec,ex])=>{const d=W.map(w=>{const a=vals(w,f);return a.length?mean(a):null;});const pts=d.filter(v=>v!=null);if(!pts.length)return '';
   const lastS=dir==='time'?clk(pts[pts.length-1]):fmt(pts[pts.length-1],dec)+u;let chip='';
   if(pts.length>1&&dir!=='time'){const ch=pts[pts.length-1]-pts[0],good=dir==='down'?ch<0:ch>0,c=Math.abs(ch)<1e-9?['#EDE3DC','var(--mut)']:good?['var(--okb)','var(--ok)']:['var(--badb)','var(--bad)'];chip=`<span class="pill" style="background:${c[0]};color:${c[1]}">${ch>0?'▲':ch<0?'▼':'='} ${fmt(Math.abs(ch),dec)}${u}</span>`;}
-  return `<div class="card"><div class="h"><div><p class="n">${n}</p><p style="margin:2px 0 0;font-size:24px;font-weight:700">${lastS}</p></div>${chip}</div>${plot(d,col,false,null)}<div class="wk">${W.map((w,i)=>`<span>${i===7?'Esta':'S'+(i+1)}</span>`).join('')}</div><p class="ex">${ex}</p></div>`;}).join('');};
+  return `<div class="card"><div class="h"><div><p class="n">${n}</p><p style="margin:2px 0 0;font-size:24px;font-weight:700">${lastS}</p></div>${chip}</div>${pts.length>1?plot(d,col,false,null)+`<div class="wk">${W.map((w,i)=>`<span>${i===7?'Esta':'S'+(i+1)}</span>`).join('')}</div>`:'<p class="ex" style="margin-top:12px">La gráfica aparecerá cuando tengas datos de al menos 2 semanas.</p>'}<p class="ex">${ex}</p></div>`;}).join('');};
 
 const _cien=R.ciencia;R.ciencia=()=>{_cien();const out=[];const push=(n,v,ok,f,src,you)=>out.push(`<div class="card"><div class="h"><p class="n">${n}</p><b style="font-size:18px;text-align:right">${v}</b></div><p class="ex"><b>Qué dice el estudio:</b> ${f}</p>${you?`<p class="ex" style="color:${ok?'var(--ok)':'#C23A14'};font-weight:600">${you}</p>`:''}<p class="src">${src}</p></div>`);
  const hr=lastVal('hrr');if(hr)push('Recuperación tras entrenar',`−${fmt(hr.v)} ppm`,hr.v>12,'Bajar 12 pulsaciones o menos en el primer minuto tras el esfuerzo se consideró anormal y se asoció a más mortalidad.','Cole et al., New England Journal of Medicine 1999',hr.v>12?`Bajas ${fmt(hr.v/12,1)} veces el umbral: buena señal.`:'Estás en la zona que el estudio consideró anormal. Coméntalo con tu médico si se repite.');
@@ -361,20 +361,20 @@ const _cien=R.ciencia;R.ciencia=()=>{_cien();const out=[];const push=(n,v,ok,f,s
  const yr=String(new Date().getFullYear()),Y=days.filter(x=>x.d.startsWith(yr)),M=days.slice(-30),c=[];
  const add=(t,b,x)=>c.push(`<div class="card"><p class="tiny" style="display:block;margin:0">${t}</p><p style="margin:4px 0 0;font-size:24px;font-weight:700">${b}</p>${x?`<p class="ex" style="margin-top:4px">${x}</p>`:''}</div>`);
  if(last.fcmed!=null){const now=new Date(),isToday=last.d===iso(now),mins=isToday?now.getHours()*60+now.getMinutes():1440;add(isToday?'Latidos de tu corazón hoy':'Latidos ese día',`≈ ${fmt(last.fcmed*mins)}`,`Tu pulso medio (${fmt(last.fcmed)} ppm) por los minutos del día.`);}
- const lyr=Y.filter(x=>x.fcmed!=null);if(lyr.length>1)add('Latidos este año (días registrados)',`≈ ${fmt(sumv(lyr.map(x=>x.fcmed*1440)))}`,`En ${lyr.length} días con datos.`);
- const km=sumv(vals(Y,'km'));if(km)add('Has caminado este año',`${fmt(km,1)} km`,`≈ ${fmt(km/620,1)} veces de Madrid a Barcelona (unos 620 km).`);
- const kc=sumv(vals(M,'kcal'));if(kc)add('Energía activa en 30 días',`${fmt(kc)} kcal`,`≈ ${fmt(kc/800)} pizzas medianas (unas 800 kcal cada una).`);
- const pi=sumv(vals(Y,'pisos'));if(pi)add('Pisos subidos este año',fmt(pi),`≈ ${fmt(pi/108,1)} veces la Torre Eiffel hasta arriba (unos 108 pisos).`);
+ const lyr=Y.filter(x=>x.fcmed!=null);if(lyr.length>=7)add('Latidos este año (días registrados)',`≈ ${fmt(sumv(lyr.map(x=>x.fcmed*1440)))}`,`En ${lyr.length} días con datos.`);
+ const km=sumv(vals(Y,'km'));if(km&&vals(Y,'km').length>=7)add('Has caminado este año',`${fmt(km,1)} km`,`≈ ${fmt(km/620,1)} veces de Madrid a Barcelona (unos 620 km).`);
+ const kc=sumv(vals(M,'kcal'));if(kc>=1600)add('Energía activa en 30 días',`${fmt(kc)} kcal`,`≈ ${fmt(kc/800)} pizzas medianas (unas 800 kcal cada una).`);
+ const pi=sumv(vals(Y,'pisos'));if(pi>=54)add('Pisos subidos este año',fmt(pi),`≈ ${fmt(pi/108,1)} veces la Torre Eiffel hasta arriba (unos 108 pisos).`);
  if(last.resp!=null&&last.sueno!=null)add('Respiraciones mientras dormías',`≈ ${fmt(last.resp*last.sueno*60)}`,`${fmt(last.resp,1)} por minuto durante ${hm(last.sueno)}.`);
- const sl=vals(Y,'sueno');if(sl.length)add('Has dormido este año (días registrados)',hm(sumv(sl)),`≈ ${fmt(sumv(sl)/24,1)} días enteros.`);
- const best=M.filter(x=>x.sueno!=null).sort((a,b)=>b.sueno-a.sueno)[0];if(best)add('Tu mejor noche del último mes',hm(best.sueno),dlabel(best.d));
- const rp=M.filter(x=>x.pasos!=null).sort((a,b)=>b.pasos-a.pasos)[0];if(rp)add('Tu récord de pasos del mes',fmt(rp.pasos),dlabel(rp.d));
- const lo=M.filter(x=>x.fcmin!=null).sort((a,b)=>a.fcmin-b.fcmin)[0];if(lo)add('Tu pulso más bajo del mes',`${fmt(lo.fcmin)} ppm`,dlabel(lo.d));
- const hi=M.filter(x=>x.fcmax!=null).sort((a,b)=>b.fcmax-a.fcmax)[0];if(hi)add('Tu pulso más alto del mes',`${fmt(hi.fcmax)} ppm`,dlabel(hi.d));
+ const sl=vals(Y,'sueno');if(sl.length>=7)add('Has dormido este año (días registrados)',hm(sumv(sl)),`≈ ${fmt(sumv(sl)/24,1)} días enteros.`);
+ const best=M.filter(x=>x.sueno!=null).sort((a,b)=>b.sueno-a.sueno)[0];if(best&&vals(M,'sueno').length>=5)add('Tu mejor noche del último mes',hm(best.sueno),dlabel(best.d));
+ const rp=M.filter(x=>x.pasos!=null).sort((a,b)=>b.pasos-a.pasos)[0];if(rp&&vals(M,'pasos').length>=5)add('Tu récord de pasos del mes',fmt(rp.pasos),dlabel(rp.d));
+ const lo=M.filter(x=>x.fcmin!=null).sort((a,b)=>a.fcmin-b.fcmin)[0];if(lo&&vals(M,'fcmin').length>=5)add('Tu pulso más bajo del mes',`${fmt(lo.fcmin)} ppm`,dlabel(lo.d));
+ const hi=M.filter(x=>x.fcmax!=null).sort((a,b)=>b.fcmax-a.fcmax)[0];if(hi&&vals(M,'fcmax').length>=5)add('Tu pulso más alto del mes',`${fmt(hi.fcmax)} ppm`,dlabel(hi.d));
  const sx7=sumv(vals(days.slice(-7),'sexo')),sx30=sumv(vals(M,'sexo'));if(vals(M,'sexo').length)add('Actividad sexual',`${fmt(sx7)} ${sx7===1?'vez':'veces'} esta semana`,`${fmt(sx30)} en los últimos 30 días. Se apunta en Salud › Explorar › busca «Actividad sexual» › Añadir datos.`);
  const md=sumv(vals(M,'mindful'));if(md)add('Atención plena en 30 días',`${fmt(md)} min`);
  const pie=last.pie;if(pie!=null)add('Tiempo de pie',hm(pie/60),'Hoy, según el Apple Watch.');
- document.getElementById('cur').innerHTML=c.join('')||'<div class="empty">Aparecerán cuando el atajo envíe los datos nuevos.</div>';};
+ if(days.filter(x=>x.pasos!=null).length<7)c.push('<p class="ex">Récords, totales del año y comparaciones irán apareciendo cuando tengas al menos una semana de datos.</p>');document.getElementById('cur').innerHTML=c.join('')||'<div class="empty">Aparecerán cuando el atajo envíe los datos nuevos.</div>';};
 
 const _cuerpo=R.cuerpo;R.cuerpo=()=>{_cuerpo();const sg=sick(),have=['temp','resp','pulso'].filter(f=>last[f]!=null&&base(L,f).length>=5);if(!have.length)return;
  document.getElementById('cBody').insertAdjacentHTML('afterbegin',`<div class="card" style="background:${sg.length>=2?'var(--badb)':'var(--okb)'}"><p class="n" style="color:${sg.length>=2?'var(--bad)':'var(--ok)'}">${sg.length>=2?'Posibles señales de que te estás poniendo malo':sg.length?'Una señal un poco alta':'Sin señales de enfermedad'}</p><p class="ex">${sg.length?`Más alto de lo normal para ti: ${sg.join(', ')}.`:'Temperatura, respiración y pulso en reposo dentro de tu normal.'} Solo orientativo, no es un diagnóstico.</p></div>`);};
