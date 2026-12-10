@@ -79,6 +79,7 @@ h2{margin:24px 0 10px;font-size:17px;font-weight:600}
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg>
     <span style="font-size:13px" id="tip"></span>
   </div>
+  <div id="hoyMore"></div>
 </section>
 
 <section class="scr" id="recup">
@@ -107,6 +108,9 @@ h2{margin:24px 0 10px;font-size:17px;font-weight:600}
   <h1>Lo que dice la ciencia</h1>
   <p class="sub">Tu media de los últimos 30 días frente a grandes estudios. Son asociaciones, no diagnósticos: si algo te preocupa, consúltalo con tu médico.</p>
   <div id="sci" style="margin-top:14px"></div>
+  <h2>Datos curiosos</h2>
+  <p class="sub" style="margin:-6px 0 10px">Calculados con tus datos. Las comparaciones son aproximadas.</p>
+  <div id="cur"></div>
 </section>
 
 <section class="scr" id="cuerpo">
@@ -180,13 +184,29 @@ const num=s=>{if(s==null)return null;s=String(s).replace(/[\s ]/g,'').replace(/
  const n=parseFloat(s);return isFinite(n)?n:null;};
 const hours=v=>v==null?null:v>2000?v/3600:v>24?v/60:v;
 const normDate=s=>{s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return null;};
-const parseLines=txt=>{const out={};String(txt).split(/\r?\n|\|/).forEach(l=>{const p=l.split(';');if(p.length<3)return;const d=normDate(p[0]);if(!d)return;
- if(p[4]&&/[a-záéíóúñ]/i.test(p[4])){const dur=x=>{x=String(x||'').trim();if(x.includes(':')){const q=x.split(':').map(n=>parseFloat(n.replace(',','.'))||0);return q.reduce((a,b)=>a*60+b,0);}return num(x)||0;};const vs=p[4].split('/'),ds=(p[5]||'').split('/').map(dur);
-  const st=(p[12]||'').trim()?p[12].split('/'):null,[Y,M,D]=d.split('-').map(Number),win0=new Date(Y,M-1,D-1,18,0).getTime(),win1=new Date(Y,M-1,D,14,0).getTime();
+const EX=['resp','spo2','temp','caminar','hrr','kcal','basal','km','ruido','mindful','sexo','pie','fcmax','fcmin','fcmed'];
+const dur=x=>{x=String(x||'').trim();if(!x)return null;if(x.includes(':')){const q=x.split(':').map(n=>parseFloat(n.replace(',','.'))||0);return q.reduce((a,b)=>a*60+b,0);}return num(x);};
+const parseLines=txt=>{const out={};String(txt).split(/\r?\n|\|/).forEach(l=>{const p=l.split(';');if(p.length<3)return;const d=normDate(p[0]);if(!d)return;const o={};
+ let base=p.slice(0,13),extra=[];
+ if(p[4]&&/[a-záéíóúñ]/i.test(p[4])){
+  const vs=p[4].split('/'),ds=(p[5]||'').split('/').map(x=>dur(x)||0);
+  const st=(p[12]||'').trim()?p[12].split('/'):null,[Y,M,D]=d.split('-').map(Number),win0=new Date(Y,M-1,D-1,18,0).getTime(),win1=new Date(Y,M-1,D,14,0).getTime(),mid=new Date(Y,M-1,D).getTime();
   const when=x=>{x=String(x||'').trim();let m=x.match(/(\d{4})-(\d{1,2})-(\d{1,2})\D+(\d{1,2}):(\d{2})/);if(m)return new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime();m=x.match(/^(\d{1,2})\D+(\d{1,2}):(\d{2})/);if(m){let mo=M-1,yy=Y;if(+m[1]>D){mo--;if(mo<0){mo=11;yy--;}}return new Date(yy,mo,+m[1],+m[2],+m[3]).getTime();}return null;};
-  let tot=0,deep=0,rem=0;vs.forEach((v,i)=>{const s=ds[i]||0,t=v.trim().toLowerCase();if(st){const w=when(st[i]);if(w==null||w<win0||w>=win1)return;}if(!t||/vigilia|despiert|cama|awake|inbed|in bed/.test(t))return;tot+=s;if(/profund|deep/.test(t))deep+=s;if(/rem/.test(t))rem+=s;});
-  const h=x=>(x/3600).toFixed(2);p.splice(4,2,tot?h(tot):'',deep?h(deep):'',rem?h(rem):'');p.length=Math.min(p.length,13);}const o={};F.slice(1).forEach((f,i)=>{let v=num(p[i+1]);if(v!=null&&ZERO_NULL.includes(f)&&v===0)v=null;o[f]=v;});
- ['sueno','profundo','rem'].forEach(f=>o[f]=hours(o[f]));if(o.grasa!=null&&o.grasa<1)o.grasa*=100;out[d]=o;});return out;};
+  let tot=0,deep=0,rem=0,awake=0,bed=null,wake=null;
+  vs.forEach((v,i)=>{const s=ds[i]||0,t=v.trim().toLowerCase();let w=null;if(st){w=when(st[i]);if(w==null||w<win0||w>=win1)return;}if(!t||/cama|inbed|in bed/.test(t))return;
+   if(/vigilia|despiert|awake/.test(t)){awake+=s;return;}tot+=s;if(/profund|deep/.test(t))deep+=s;if(/rem/.test(t))rem+=s;
+   if(w!=null){bed=bed==null?w:Math.min(bed,w);wake=wake==null?w+s*1000:Math.max(wake,w+s*1000);}});
+  o.sueno=tot?tot/3600:null;o.profundo=tot?deep/3600:null;o.rem=tot?rem/3600:null;o.vigilia=tot?awake/3600:null;
+  o.acostarse=bed!=null?Math.round((bed-mid)/60000):null;o.despertar=wake!=null?Math.round((wake-mid)/60000):null;
+  base=[p[0],p[1],p[2],p[3],'','','',p[6],p[7],p[8],p[9],p[10],p[11]];extra=p.slice(13);
+ }
+ F.slice(1).forEach((f,i)=>{if(['sueno','profundo','rem'].includes(f)&&f in o)return;let v=num(base[i+1]);if(v!=null&&ZERO_NULL.includes(f)&&v===0)v=null;o[f]=v;});
+ if(!('acostarse' in o))['sueno','profundo','rem'].forEach(f=>o[f]=hours(o[f]));
+ if(o.grasa!=null&&o.grasa<1)o.grasa*=100;
+ EX.forEach((f,i)=>{const raw=extra[i];let v=(f==='mindful'||f==='pie')?dur(raw):num(raw);if(v==null){o[f]=null;return;}
+  if(f==='spo2'&&v<=1)v*=100;if(f==='mindful'&&String(raw).includes(':'))v/=60;if(f==='pie'&&String(raw).includes(':'))v/=60;
+  if(['resp','spo2','temp','caminar','fcmax','fcmin','fcmed'].includes(f)&&v===0)v=null;o[f]=v;});
+ out[d]=o;});return out;};
 
 let DB=store.get('miappD',{});let fromLink=0;
 if(location.hash.startsWith('#d=')){let raw=location.hash.slice(3);try{raw=decodeURIComponent(raw.replace(/\+/g,'%20'))}catch(e){}
@@ -296,6 +316,68 @@ R.cuerpo=()=>{const pe=lastVal('peso'),gr=lastVal('grasa'),h=(+P.alt||170)/100,m
   if(lean)out+=`<div class="card"><p class="n">Lo que necesita tu cuerpo</p><div class="g2" style="margin-top:10px"><div><b style="font-size:22px">${fmt(lean,1)} kg</b><p class="tiny" style="display:block;margin:0">masa magra (músculo, huesos, agua)</p></div><div><b style="font-size:22px">${fmt(pe.v*1.6)} g</b><p class="tiny" style="display:block;margin:0">de proteína al día si entrenas fuerza</p></div></div><p class="src">Por encima de ~1,6 g/kg al día no se observó más ganancia de músculo (Morton et al., Br J Sports Med 2018).</p></div>`;}
  if(!pe&&!gr)out='<div class="empty">Cuando te peses con tu báscula y se sincronice con Salud, aparecerá aquí.</div>';
  document.getElementById('cBody').innerHTML=out;};
+
+
+/* ================= Métricas ampliadas ================= */
+const clk=m=>{if(m==null)return '—';m=Math.round(((m%1440)+1440)%1440);return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;};
+const sumv=a=>a.reduce((x,y)=>x+y,0);
+const kcalBase=i=>{const b=base(i,'kcal');return b.length>=3?mean(b):null;};
+const strainAt=i=>{const t=days[i];if(!t||t.kcal==null)return null;const k=kcalBase(i)||500;return Math.round(100*(1-Math.exp(-0.8*t.kcal/k)));};
+days.forEach((x,i)=>x.esf=strainAt(i));
+const bandCard=(i,n,f,unit,inv,dec,ex)=>{const b=base(i,f),v=days[i][f];if(v==null)return '';if(b.length<3)return `<div class="card"><div class="h"><p class="n">${n}</p><b>${fmt(v,dec)}${unit}</b></div><p class="ex">${ex} Necesito 3 días de historial para tu rango normal.</p></div>`;
+ const m=mean(b),s=sd(b)||Math.abs(m)*.03||1,a=m-.5*s,bb=m+.5*s,lo=Math.min(v,m-2*s),hi=Math.max(v,m+2*s),pc=q=>((q-lo)/(hi-lo)*100).toFixed(1);
+ const st=v>bb?(inv?'Más alto de lo normal para ti.':'Por encima de tu normal: buena señal.'):v<a?(inv?'Más bajo de lo normal: buena señal.':'Por debajo de tu normal.'):'Dentro de tu rango normal.';
+ return `<div class="card"><div class="h"><p class="n">${n}</p><b style="font-size:20px">${fmt(v,dec)}${unit}</b></div><div class="band" aria-hidden="true"><span class="nr" style="left:${pc(a)}%;width:${pc(bb)-pc(a)}%"></span><i style="left:${pc(v)}%"></i></div><div class="tiny"><span>Más bajo</span><span style="color:var(--ok);font-weight:600">Tu normal: ${fmt(a,dec)}–${fmt(bb,dec)}</span><span>Más alto</span></div><p class="ex">${st} ${ex}</p></div>`;};
+const nights=n=>days.slice(-n).filter(x=>x.sueno!=null);
+const sick=()=>{const i=L,t=days[i],sig=[];[['temp','la temperatura de tu muñeca',.5],['resp','tu respiración al dormir',1],['pulso','tu pulso en reposo',5]].forEach(([f,txt,minD])=>{const b=base(i,f);if(t[f]==null||b.length<5)return;const m=mean(b),s=Math.max(sd(b)||0,minD/2);if(t[f]>m+Math.max(2*s,minD))sig.push(txt);});return sig;};
+
+const _hoy=R.hoy;R.hoy=()=>{_hoy();const t=last,sg=sick();
+ if(sg.length>=2)document.getElementById('tip').innerHTML='<b>Ojo:</b> '+esc(`Hoy están más altos de lo normal ${sg.join(' y ')}. A veces pasa antes de ponerse malo: descansa, hidrátate y baja la intensidad.`);
+ const it=[['Esfuerzo',t.esf!=null?t.esf+' / 100':'—'],['Energía activa',t.kcal!=null?fmt(t.kcal)+' kcal':'—'],['Distancia',t.km!=null?fmt(t.km,1)+' km':'—'],['Pulso máx · mín',t.fcmax!=null?`${fmt(t.fcmax)} · ${fmt(t.fcmin)}`:'—'],['De pie',t.pie!=null?hm(t.pie/60):'—'],['Ruido medio',t.ruido!=null?fmt(t.ruido)+' dB':'—'],['Atención plena',t.mindful!=null?fmt(t.mindful)+' min':'—'],['Actividad sexual',t.sexo!=null?fmt(t.sexo)+(t.sexo===1?' vez':' veces'):'—']].filter(x=>x[1]!=='—');
+ document.getElementById('hoyMore').innerHTML=it.length?`<h2 style="color:#fff">Más de hoy</h2><div class="g2">${it.map(([k,v])=>`<div class="glass"><p class="k">${k}</p><p class="v" style="font-size:18px">${v}</p></div>`).join('')}</div>${t.esf!=null?'<p class="sub" style="font-size:11px;margin-top:8px">Esfuerzo: tu energía activa de hoy frente a tu media de 30 días (fórmula de la app). 50–60 es un día normal para ti.</p>':''}`:'';};
+
+const _recup=R.recup;R.recup=()=>{_recup();document.getElementById('rparts').innerHTML+=bandCard(L,'Respiración dormido','resp','/min',true,1,'Si sube varias noches seguidas puede ser señal de que te estás poniendo malo.')+bandCard(L,'Oxígeno en sangre','spo2',' %',false,0,'Normalmente entre 95 y 100 %.')+bandCard(L,'Temperatura de la muñeca','temp',' °C',true,2,'Medida mientras duermes. Subidas claras pueden indicar fiebre, inflamación o el ciclo menstrual.');};
+
+const _sueno=R.sueno;R.sueno=()=>{_sueno();const t=last,el=document.getElementById('sBody');let h='';
+ if(t.acostarse!=null){const ef=t.vigilia!=null&&t.sueno?Math.round(t.sueno/(t.sueno+t.vigilia)*100):null;
+  h+=`<div class="card"><p class="n">Tu noche</p><div class="row"><span>Te dormiste</span><b>${clk(t.acostarse)}</b></div><div class="row"><span>Te despertaste</span><b>${clk(t.despertar)}</b></div><div class="row"><span>Despierto durante la noche</span><b>${hm(t.vigilia)}</b></div>${ef!=null?`<div class="row"><span>Eficiencia (tiempo dormido)</span><b>${ef} %</b></div>`:''}<p class="ex">Eficiencia = tiempo dormido entre el tiempo total desde que te duermes hasta que te despiertas.</p></div>`;}
+ const n7=nights(7);if(n7.length){const debt=sumv(n7.map(x=>Math.max(0,8-x.sueno)));h+=`<div class="card"><div class="h"><p class="n">Deuda de sueño (7 días)</p><b style="font-size:20px">${hm(debt)}</b></div><p class="ex">Lo que te ha faltado para llegar a 8 h cada noche de la última semana${n7.length<7?` (con ${n7.length} noche${n7.length>1?'s':''} registrada${n7.length>1?'s':''})`:''}.</p></div>`;}
+ const n14=nights(14).filter(x=>x.acostarse!=null);if(n14.length>=3){const sb=sd(n14.map(x=>x.acostarse)),sw=sd(n14.map(x=>x.despertar));h+=`<div class="card"><p class="n">Regularidad del horario</p><div class="row"><span>Hora de dormir varía</span><b>± ${Math.round(sb)} min</b></div><div class="row"><span>Hora de despertar varía</span><b>± ${Math.round(sw)} min</b></div><p class="ex">${sb<30?'Muy regular.':sb<60?'Bastante regular.':'Irregular: intenta acostarte a horas parecidas.'} Dormir a horas regulares se ha asociado a menor mortalidad, más que dormir muchas horas (Windred et al., Sleep 2023).</p></div>`;
+  const mid=x=>(x.acostarse+x.despertar)/2,wd=x=>new Date(x.d+'T12:00:00').getDay(),we=n14.filter(x=>[0,6].includes(wd(x))),wk=n14.filter(x=>![0,6].includes(wd(x)));
+  if(we.length>=1&&wk.length>=2){const jl=mean(we.map(mid))-mean(wk.map(mid));h+=`<div class="card"><div class="h"><p class="n">"Jet lag social"</p><b style="font-size:20px">${hm(Math.abs(jl)/60)}</b></div><p class="ex">Diferencia entre la mitad de tu sueño el fin de semana y entre semana. Cuanto menor, mejor: se ha asociado a más IMC y más riesgo cardiometabólico.</p></div>`;}}
+ if(t.resp!=null||t.spo2!=null)h+=`<div class="card"><p class="n">Mientras dormías</p>${t.resp!=null?`<div class="row"><span>Respiraciones por minuto</span><b>${fmt(t.resp,1)}</b></div>`:''}${t.spo2!=null?`<div class="row"><span>Oxígeno en sangre</span><b>${fmt(t.spo2)} %</b></div>`:''}${t.temp!=null?`<div class="row"><span>Temperatura de la muñeca</span><b>${fmt(t.temp,2)} °C</b></div>`:''}</div>`;
+ el.innerHTML+=h;};
+
+const _prog=R.progreso;R.progreso=()=>{_prog();const W=weeks();
+ const S=[['Esfuerzo medio','esf','','up','#E8561F',0,'Tu energía activa frente a tu media (fórmula de la app).'],['Energía activa al día','kcal',' kcal','up','#C23A14',0,'Calorías que quemas moviéndote, sin contar las de estar en reposo.'],['Distancia al día','km',' km','up','#3F7FAE',1,'Andando y corriendo.'],['Pulso al caminar','caminar',' ppm','down','#7A2410',0,'Si baja con el tiempo, estás ganando forma.'],['Hora de dormirte','acostarse','','time','#3F7FAE',0,'Cuanto más estable sea esta línea, mejor para tu reloj interno.']];
+ document.getElementById('plots').innerHTML+=S.map(([n,f,u,dir,col,dec,ex])=>{const d=W.map(w=>{const a=vals(w,f);return a.length?mean(a):null;});const pts=d.filter(v=>v!=null);if(!pts.length)return '';
+  const lastS=dir==='time'?clk(pts[pts.length-1]):fmt(pts[pts.length-1],dec)+u;let chip='';
+  if(pts.length>1&&dir!=='time'){const ch=pts[pts.length-1]-pts[0],good=dir==='down'?ch<0:ch>0,c=Math.abs(ch)<1e-9?['#EDE3DC','var(--mut)']:good?['var(--okb)','var(--ok)']:['var(--badb)','var(--bad)'];chip=`<span class="pill" style="background:${c[0]};color:${c[1]}">${ch>0?'▲':ch<0?'▼':'='} ${fmt(Math.abs(ch),dec)}${u}</span>`;}
+  return `<div class="card"><div class="h"><div><p class="n">${n}</p><p style="margin:2px 0 0;font-size:24px;font-weight:700">${lastS}</p></div>${chip}</div>${plot(d,col,false,null)}<div class="wk">${W.map((w,i)=>`<span>${i===7?'Esta':'S'+(i+1)}</span>`).join('')}</div><p class="ex">${ex}</p></div>`;}).join('');};
+
+const _cien=R.ciencia;R.ciencia=()=>{_cien();const out=[];const push=(n,v,ok,f,src,you)=>out.push(`<div class="card"><div class="h"><p class="n">${n}</p><b style="font-size:18px;text-align:right">${v}</b></div><p class="ex"><b>Qué dice el estudio:</b> ${f}</p>${you?`<p class="ex" style="color:${ok?'var(--ok)':'#C23A14'};font-weight:600">${you}</p>`:''}<p class="src">${src}</p></div>`);
+ const hr=lastVal('hrr');if(hr)push('Recuperación tras entrenar',`−${fmt(hr.v)} ppm`,hr.v>12,'Bajar 12 pulsaciones o menos en el primer minuto tras el esfuerzo se consideró anormal y se asoció a más mortalidad.','Cole et al., New England Journal of Medicine 1999',hr.v>12?`Bajas ${fmt(hr.v/12,1)} veces el umbral: buena señal.`:'Estás en la zona que el estudio consideró anormal. Coméntalo con tu médico si se repite.');
+ document.getElementById('sci').innerHTML+=out.join('');
+ const yr=String(new Date().getFullYear()),Y=days.filter(x=>x.d.startsWith(yr)),M=days.slice(-30),c=[];
+ const add=(t,b,x)=>c.push(`<div class="card"><p class="tiny" style="display:block;margin:0">${t}</p><p style="margin:4px 0 0;font-size:24px;font-weight:700">${b}</p>${x?`<p class="ex" style="margin-top:4px">${x}</p>`:''}</div>`);
+ if(last.fcmed!=null){const now=new Date(),isToday=last.d===iso(now),mins=isToday?now.getHours()*60+now.getMinutes():1440;add(isToday?'Latidos de tu corazón hoy':'Latidos ese día',`≈ ${fmt(last.fcmed*mins)}`,`Tu pulso medio (${fmt(last.fcmed)} ppm) por los minutos del día.`);}
+ const lyr=Y.filter(x=>x.fcmed!=null);if(lyr.length>1)add('Latidos este año (días registrados)',`≈ ${fmt(sumv(lyr.map(x=>x.fcmed*1440)))}`,`En ${lyr.length} días con datos.`);
+ const km=sumv(vals(Y,'km'));if(km)add('Has caminado este año',`${fmt(km,1)} km`,`≈ ${fmt(km/620,1)} veces de Madrid a Barcelona (unos 620 km).`);
+ const kc=sumv(vals(M,'kcal'));if(kc)add('Energía activa en 30 días',`${fmt(kc)} kcal`,`≈ ${fmt(kc/800)} pizzas medianas (unas 800 kcal cada una).`);
+ const pi=sumv(vals(Y,'pisos'));if(pi)add('Pisos subidos este año',fmt(pi),`≈ ${fmt(pi/108,1)} veces la Torre Eiffel hasta arriba (unos 108 pisos).`);
+ if(last.resp!=null&&last.sueno!=null)add('Respiraciones mientras dormías',`≈ ${fmt(last.resp*last.sueno*60)}`,`${fmt(last.resp,1)} por minuto durante ${hm(last.sueno)}.`);
+ const sl=vals(Y,'sueno');if(sl.length)add('Has dormido este año (días registrados)',hm(sumv(sl)),`≈ ${fmt(sumv(sl)/24,1)} días enteros.`);
+ const best=M.filter(x=>x.sueno!=null).sort((a,b)=>b.sueno-a.sueno)[0];if(best)add('Tu mejor noche del último mes',hm(best.sueno),dlabel(best.d));
+ const rp=M.filter(x=>x.pasos!=null).sort((a,b)=>b.pasos-a.pasos)[0];if(rp)add('Tu récord de pasos del mes',fmt(rp.pasos),dlabel(rp.d));
+ const lo=M.filter(x=>x.fcmin!=null).sort((a,b)=>a.fcmin-b.fcmin)[0];if(lo)add('Tu pulso más bajo del mes',`${fmt(lo.fcmin)} ppm`,dlabel(lo.d));
+ const hi=M.filter(x=>x.fcmax!=null).sort((a,b)=>b.fcmax-a.fcmax)[0];if(hi)add('Tu pulso más alto del mes',`${fmt(hi.fcmax)} ppm`,dlabel(hi.d));
+ const sx7=sumv(vals(days.slice(-7),'sexo')),sx30=sumv(vals(M,'sexo'));if(vals(M,'sexo').length)add('Actividad sexual',`${fmt(sx7)} ${sx7===1?'vez':'veces'} esta semana`,`${fmt(sx30)} en los últimos 30 días. Se apunta en Salud › Explorar › Seguimiento del ciclo › Actividad sexual.`);
+ const md=sumv(vals(M,'mindful'));if(md)add('Atención plena en 30 días',`${fmt(md)} min`);
+ const pie=last.pie;if(pie!=null)add('Tiempo de pie',hm(pie/60),'Hoy, según el Apple Watch.');
+ document.getElementById('cur').innerHTML=c.join('')||'<div class="empty">Aparecerán cuando el atajo envíe los datos nuevos.</div>';};
+
+const _cuerpo=R.cuerpo;R.cuerpo=()=>{_cuerpo();const sg=sick(),have=['temp','resp','pulso'].filter(f=>last[f]!=null&&base(L,f).length>=5);if(!have.length)return;
+ document.getElementById('cBody').insertAdjacentHTML('afterbegin',`<div class="card" style="background:${sg.length>=2?'var(--badb)':'var(--okb)'}"><p class="n" style="color:${sg.length>=2?'var(--bad)':'var(--ok)'}">${sg.length>=2?'Posibles señales de que te estás poniendo malo':sg.length?'Una señal un poco alta':'Sin señales de enfermedad'}</p><p class="ex">${sg.length?`Más alto de lo normal para ti: ${sg.join(', ')}.`:'Temperatura, respiración y pulso en reposo dentro de tu normal.'} Solo orientativo, no es un diagnóstico.</p></div>`);};
 
 /* ================= Puntos ================= */
 const RULES=[['Recuperación en verde (67 o más)',10],['Dormir 7 h o más',15],['Superar tu media de pasos de 30 días',10],['Llegar a 150 min de ejercicio en la semana',50],['Subir tu VO2 máx respecto a la medición anterior',60]];
