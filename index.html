@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi salud">
+<meta name="theme-color" content="#C9431A">
+<title>Mi salud</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--or:#E8561F;--cream:#F7F4F1;--ink:#1F1A17;--mut:#6B5E56;--ok:#1d5b1a;--okb:#E5F4E4;--mid:#7a4b00;--midb:#F9EEDA;--bad:#9b1c1c;--badb:#FBEBEB}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer;border:none;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #FFC7A8;outline-offset:2px}
+.app{max-width:480px;margin:0 auto;min-height:100vh;position:relative}
+.scr{display:none;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 100px);min-height:100vh}
+.scr.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.warm{background:radial-gradient(120% 60% at 80% 10%,#F0652A 0%,#C9431A 45%,#7A2410 100%);color:#fff}
+h1{margin:0;font-size:28px;font-weight:600;line-height:1.15}
+h2{margin:24px 0 10px;font-size:17px;font-weight:600}
+.sub{margin:4px 0 0;font-size:14px;color:var(--mut)}.warm .sub{color:rgba(255,255,255,.88)}
+.card{background:#fff;border-radius:22px;padding:16px 18px;margin-bottom:10px}
+.card .h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.n{margin:0;font-size:16px;font-weight:600}.ex{margin:10px 0 0;font-size:13px;color:#4A403A}
+.tiny{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;margin-top:4px}
+.src{font-size:11px;color:var(--mut);margin-top:8px;font-style:italic}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px}
+.glass{background:rgba(255,255,255,.16);border-radius:20px;padding:14px;text-align:left}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.k{margin:0;font-size:12px;opacity:.9}.v{margin:2px 0 0;font-size:24px;font-weight:700}
+.scale{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#E5483B,#F2B33D 50%,#3FAE5C);margin-top:10px}
+.scale i{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--ink);transform:translate(-50%,-50%)}
+.band{position:relative;height:26px;border-radius:13px;background:#EDE3DC;margin-top:10px}
+.band .nr{position:absolute;top:0;bottom:0;background:#CDE9CF;border-radius:13px}
+.band i{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:var(--or);border:3px solid #fff;transform:translate(-50%,-50%)}
+.ch{width:100%;height:auto;display:block;margin-top:10px}
+.wk{display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-top:2px}
+.btn{min-height:48px;border-radius:24px;background:var(--or);color:#fff;font-weight:600;padding:0 20px}
+.btnw{background:#fff;color:#B23A12;font-weight:600;padding:12px 20px;border-radius:24px;display:inline-flex;gap:8px;align-items:center}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #EDE3DC;font-size:13px}
+.row:last-child{border-bottom:none}
+.empty{background:#fff;border-radius:22px;padding:18px;text-align:center;color:var(--mut);font-size:14px}
+.tab{position:fixed;left:50%;transform:translateX(-50%);width:min(452px,calc(100% - 28px));bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;justify-content:space-around;background:#fff;border-radius:28px;padding:8px 4px;box-shadow:0 6px 24px rgba(60,30,10,.18);z-index:5}
+.tab button{background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut);min-width:52px;min-height:44px;padding:4px}
+.tab button.on{color:#C23A14;font-weight:700}
+.ov{position:fixed;inset:0;z-index:20;display:none;overflow-y:auto}.ov.on{display:block}
+.demo{background:#FDE6DA;color:#7A2410;border-radius:16px;padding:12px 14px;font-size:13px;margin-bottom:14px}
+.warm .demo{background:rgba(255,255,255,.2);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<section class="scr warm on" id="hoy">
+  <div id="demoHoy"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div><h1 id="hola">Hola</h1><p class="sub" id="fechaDatos"></p></div>
+    <button data-go="premios" style="background:#fff;color:#B23A12;font-weight:700;font-size:14px;padding:0 14px;height:44px;border-radius:22px;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="#E8561F" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg><span class="ptsN">0</span> pts</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:18px">
+    <button data-go="recup" aria-label="Ver el detalle de tu recuperación" style="background:none;padding:0"><div id="ringRec" style="position:relative;width:140px;height:140px"></div></button>
+    <div>
+      <p class="k">Recuperación</p>
+      <p style="margin:4px 0 0;font-size:21px;font-weight:600;line-height:1.2" id="recTit"></p>
+      <p class="sub" style="font-size:13px" id="recTxt"></p>
+      <button data-go="recup" style="margin-top:8px;background:rgba(255,255,255,.2);font-size:13px;font-weight:600;padding:8px 14px;border-radius:16px;min-height:36px">Ver detalle</button>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:space-between;width:140px;font-size:11px;opacity:.85;margin-top:4px"><span>0 mal</span><span>100 genial</span></div>
+  <div class="g2" style="margin-top:16px" id="hoyStats"></div>
+  <div class="glass" style="margin-top:10px;display:flex;gap:12px;align-items:flex-start">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg>
+    <span style="font-size:13px" id="tip"></span>
+  </div>
+</section>
+
+<section class="scr" id="recup">
+  <button data-go="hoy" class="btnw" style="background:#fff;color:var(--ink);margin-bottom:14px">‹ Volver</button>
+  <h1 id="rTit">Recuperación</h1>
+  <p class="sub">Cada señal de esta noche frente a tu rango normal: tu media de los últimos 30 días ± media desviación típica. Así se usa en los estudios de entrenamiento guiado por variabilidad.</p>
+  <div id="rparts" style="margin-top:14px"></div>
+  <div class="card"><p class="n">Cómo se calcula tu nota</p><p class="ex">50 = un día normal para ti. Sube si tu variabilidad está por encima de tu media y tu pulso en reposo por debajo, y se ajusta con las horas dormidas (75 % señales del corazón, 25 % sueño). Es la fórmula de esta app, no la de un estudio.</p></div>
+  <p class="src">Método del rango normal: medias móviles y "cambio mínimo relevante" (Plews, Buchheit y colaboradores).</p>
+</section>
+
+<section class="scr" id="progreso">
+  <h1>Tu progreso</h1>
+  <p class="sub">Media de cada semana · últimas 8 semanas</p>
+  <div id="demoProg"></div>
+  <div id="plots" style="margin-top:14px"></div>
+</section>
+
+<section class="scr" id="sueno">
+  <h1>Sueño</h1>
+  <p class="sub" id="sTit"></p>
+  <div id="sBody" style="margin-top:14px"></div>
+</section>
+
+<section class="scr" id="ciencia">
+  <h1>Lo que dice la ciencia</h1>
+  <p class="sub">Tu media de los últimos 30 días frente a grandes estudios. Son asociaciones, no diagnósticos: si algo te preocupa, consúltalo con tu médico.</p>
+  <div id="sci" style="margin-top:14px"></div>
+</section>
+
+<section class="scr" id="cuerpo">
+  <h1>Tu cuerpo</h1>
+  <p class="sub" id="cTit"></p>
+  <div id="cBody" style="margin-top:14px"></div>
+  <h2>Ajustes</h2>
+  <div class="card">
+    <button class="btn" style="width:100%;background:#fff;color:#C23A14;border:2px solid #F2DCD0" data-act="onb">Cambiar mis respuestas (edad, hábitos…)</button>
+    <button class="btn" style="width:100%;margin-top:8px;background:#fff;color:#C23A14;border:2px solid #F2DCD0" data-act="info">Cómo llegan mis datos</button>
+    <button class="btn" style="width:100%;margin-top:8px;background:#fff;color:var(--bad);border:2px solid var(--badb)" data-act="borrar">Borrar los datos guardados en este móvil</button>
+  </div>
+</section>
+
+<section class="scr" id="premios">
+  <button data-go="hoy" class="btnw" style="background:#fff;color:var(--ink);margin-bottom:14px">‹ Volver</button>
+  <h1>Premios</h1>
+  <div class="card" style="background:linear-gradient(135deg,#E9581F,#C23A14);color:#fff;margin-top:14px"><p class="k">Tus puntos</p><p style="margin:2px 0 0;font-size:46px;font-weight:700;line-height:1" class="ptsN">0</p><p class="ex" style="color:rgba(255,255,255,.92)" id="ptsWeek"></p></div>
+  <h2>Canjear</h2>
+  <div id="rwl"></div>
+  <form class="card" id="addf" style="display:flex;gap:8px;align-items:center">
+    <label style="flex:1"><span style="position:absolute;left:-9999px">Nombre del premio</span><input id="nrw" placeholder="Crea tu premio (helado…)" maxlength="40" required style="width:100%;min-height:44px;border-radius:14px;border:1px solid #E2D6CE;padding:0 12px;font:16px inherit"></label>
+    <label><span style="position:absolute;left:-9999px">Puntos</span><input id="nrp" type="number" min="10" max="3000" step="10" value="150" required style="width:84px;min-height:44px;border-radius:14px;border:1px solid #E2D6CE;padding:0 10px;font:16px inherit"></label>
+    <button class="btn" style="min-height:44px;background:var(--ink)">Añadir</button>
+  </form>
+  <h2>Cómo se ganan</h2>
+  <div class="card" id="rules"></div>
+  <h2>Últimos puntos</h2>
+  <div class="card" id="hist"></div>
+</section>
+
+<div class="ov" id="onb" style="background:var(--cream)">
+  <div style="max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 30px) 22px 30px;min-height:100vh;display:flex;flex-direction:column">
+    <div style="height:6px;border-radius:3px;background:#EDE3DC;overflow:hidden"><span id="pg" style="display:block;height:100%;background:var(--or);transition:width .3s"></span></div>
+    <p class="tiny" style="display:block;margin:14px 0 0" id="qn"></p>
+    <h1 style="margin-top:6px" id="qt"></h1>
+    <p class="sub" id="qw"></p>
+    <div id="qb" style="margin-top:20px"></div>
+    <div style="display:flex;gap:10px;margin-top:auto;padding-top:24px"><button class="btn" id="qback" style="flex:1;background:#fff;color:#4A403A">Atrás</button><button class="btn" id="qnext" style="flex:1">Siguiente</button></div>
+  </div>
+</div>
+
+<div class="ov" id="info" style="background:var(--cream)">
+  <div style="max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 20px 40px">
+    <button data-close class="btnw" style="background:#fff;color:var(--ink)">‹ Cerrar</button>
+    <h1 style="margin-top:14px">Cómo llegan tus datos</h1>
+    <div class="card" style="margin-top:14px"><p class="ex" style="margin:0">Esta web no puede leer la app Salud por sí sola. Lo hace un atajo de tu iPhone: cada noche a las 23:59 guarda el resumen del día en un archivo, y el atajo <b>Mi app</b> abre esta página pasándole tu historial dentro del enlace. Los datos se quedan en tu navegador: no se envían a ningún servidor.</p></div>
+    <div class="card" id="infoStat"></div>
+  </div>
+</div>
+
+<nav class="tab" aria-label="Secciones">
+  <button data-go="hoy" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>Hoy</button>
+  <button data-go="progreso"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Progreso</button>
+  <button data-go="sueno"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14A8 8 0 1110 4a6 6 0 0010 10z"/></svg>Sueño</button>
+  <button data-go="ciencia"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/></svg>Ciencia</button>
+  <button data-go="cuerpo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Cuerpo</button>
+</nav>
+</div>
+
+<script>
+{
+/* ================= Datos ================= */
+const F=['fecha','vfc','pulso','pasos','sueno','profundo','rem','pisos','ejercicio','luz','vo2','peso','grasa'];
+const ZERO_NULL=['vfc','pulso','sueno','vo2','peso','grasa'];
+const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const num=s=>{if(s==null)return null;s=String(s).replace(/[\s ]/g,'').replace(/[^0-9.,\-]/g,'');if(!s)return null;
+ if(/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'').replace(',','.');
+ else if(/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)&&!/,\d{1,2}$/.test(s))s=s.replace(/,/g,'');
+ else s=s.replace(',','.');
+ const n=parseFloat(s);return isFinite(n)?n:null;};
+const hours=v=>v==null?null:v>2000?v/3600:v>24?v/60:v;
+const normDate=s=>{s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return null;};
+const parseLines=txt=>{const out={};String(txt).split(/\r?\n|\|/).forEach(l=>{const p=l.split(';');if(p.length<3)return;const d=normDate(p[0]);if(!d)return;const o={};F.slice(1).forEach((f,i)=>{let v=num(p[i+1]);if(v!=null&&ZERO_NULL.includes(f)&&v===0)v=null;o[f]=v;});
+ ['sueno','profundo','rem'].forEach(f=>o[f]=hours(o[f]));if(o.grasa!=null&&o.grasa<1)o.grasa*=100;out[d]=o;});return out;};
+
+let DB=store.get('miappD',{});let fromLink=0;
+if(location.hash.startsWith('#d=')){let raw=location.hash.slice(3);try{raw=decodeURIComponent(raw.replace(/\+/g,'%20'))}catch(e){}
+ const inc=parseLines(raw);fromLink=Object.keys(inc).length;Object.assign(DB,inc);store.set('miappD',DB);store.set('miappLast',new Date().toISOString());
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+
+const DEMO=Object.keys(DB).length===0;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+if(DEMO){let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;const t=new Date();for(let i=70;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);const k=70-i;
+ DB[iso(d)]={vfc:+(46+k*.14+(r()-.5)*12).toFixed(1),pulso:Math.round(59-k*.06+(r()-.5)*4),pasos:Math.round(7000+k*30+(r()-.5)*4000),sueno:+(6.6+k*.012+(r()-.5)*1.4).toFixed(2),profundo:+(0.8+r()*.5).toFixed(2),rem:+(1.4+r()*.6).toFixed(2),pisos:Math.round(3+r()*8),ejercicio:Math.round(10+r()*40+(d.getDay()%6===0?30:0)),luz:Math.round(20+r()*50),vo2:i%7===0?+(43.5+k*.035).toFixed(1):null,peso:i%30===0?+(80.4-k*.03).toFixed(1):null,grasa:i%30===0?+(20.6-k*.03).toFixed(1):null};}}
+
+const days=Object.keys(DB).sort().map(d=>({d,...DB[d]}));
+const last=days[days.length-1];
+const P=Object.assign({edad:30,sexo:'Hombre',alt:178,fuma:'No',alc:'1–3',obj:'Ponerme en forma'},store.get('miappP',{}));
+
+/* ================= Cálculos ================= */
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const sd=a=>{if(a.length<2)return null;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1));};
+const vals=(arr,f)=>arr.map(x=>x[f]).filter(v=>v!=null);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const base=(i,f,n=30)=>vals(days.slice(Math.max(0,i-n),i),f);
+const recAt=i=>{const t=days[i];if(!t||t.vfc==null||t.pulso==null)return null;const hv=base(i,'vfc').map(Math.log),pv=base(i,'pulso');if(hv.length<3||pv.length<3)return null;
+ const zH=(Math.log(t.vfc)-mean(hv))/Math.max(sd(hv)||0,.08),zR=(t.pulso-mean(pv))/Math.max(sd(pv)||0,1.5);let r=clamp(50+20*zH-12*zR,0,100);
+ if(t.sueno!=null)r=.75*r+25*Math.min(1,t.sueno/8);return Math.round(clamp(r,0,100));};
+days.forEach((x,i)=>x.rec=recAt(i));
+const L=days.length-1;
+const last30=days.slice(-30);
+const avg30=f=>{const a=vals(last30,f);return a.length?mean(a):null;};
+const lastVal=f=>{for(let i=L;i>=0;i--)if(days[i][f]!=null)return {v:days[i][f],d:days[i].d};return null;};
+const prevVal=(f,before)=>{for(let i=L;i>=0;i--)if(days[i][f]!=null&&days[i].d<before)return {v:days[i][f],d:days[i].d};return null;};
+const fmt=(v,dec=0)=>v==null?'—':Number(v).toLocaleString('es-ES',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+const hm=h=>{if(h==null)return '—';const m=Math.round(h*60);return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`;};
+const word=v=>v==null?['Sin datos','#EDE3DC','#6B5E56']:v>=67?['Bien','var(--okb)','var(--ok)']:v>=34?['Regular','var(--midb)','var(--mid)']:['Mal','var(--badb)','var(--bad)'];
+const badge=v=>{const[w,b,c]=word(v);return `<span class="pill" style="background:${b};color:${c}">${w}</span>`;};
+const dlabel=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ================= Gráficos ================= */
+const ring=(v,size,stroke,col,track)=>{const r=(size-stroke)/2,c=2*Math.PI*r,o=c*(1-(v??0)/100);return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${track}" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${o}" transform="rotate(-90 ${size/2} ${size/2})"/></svg>`;};
+const plot=(d,col,bar,goal)=>{const pts=d.map((v,i)=>[i,v]).filter(p=>p[1]!=null);if(pts.length<1)return '<p class="ex">Aún no hay datos suficientes.</p>';
+ const Wd=320,Hd=110,p=10,ys=pts.map(p=>p[1]).concat(goal!=null?[goal]:[]),mn=bar?0:Math.min(...ys),mx=Math.max(...ys),rg=(mx-mn)||1,x=i=>p+i*(Wd-2*p)/(d.length-1||1),y=v=>Hd-p-(v-mn)/rg*(Hd-2*p-12);
+ if(bar){const bw=(Wd-2*p)/d.length-8;return `<svg class="ch" viewBox="0 0 ${Wd} ${Hd}" aria-hidden="true">${pts.map(([i,v])=>`<rect x="${p+i*(Wd-2*p)/d.length+4}" y="${y(v)}" width="${bw}" height="${Math.max(2,Hd-p-y(v))}" rx="5" fill="${i===d.length-1?'#E8561F':col}"/>`).join('')}${goal!=null?`<line x1="0" x2="${Wd}" y1="${y(goal)}" y2="${y(goal)}" stroke="#1F1A17" stroke-dasharray="4 4" stroke-width="1.5"/>`:''}</svg>`;}
+ const s=pts.map(([i,v])=>`${x(i)},${y(v)}`).join(' ');
+ return `<svg class="ch" viewBox="0 0 ${Wd} ${Hd}" aria-hidden="true">${pts.length>1?`<polyline points="${s}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`:''}${pts.map(([i,v],k)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${k===pts.length-1?6:3.5}" fill="${k===pts.length-1?col:'#fff'}" stroke="${col}" stroke-width="2"/>`).join('')}</svg>`;};
+const card=(n,v,ex,det)=>`<div class="card"><div class="h"><div><p class="n">${n}</p>${badge(v)}</div><span style="font-size:30px;font-weight:700">${v??'—'}</span></div>${v!=null?`<div class="scale" aria-hidden="true"><i style="left:${v}%"></i></div><div class="tiny"><span>0 mal</span><span>${det||''}</span><span>100 bien</span></div>`:''}<p class="ex">${ex}</p></div>`;
+
+/* ================= Render ================= */
+const demoMsg='<div class="demo"><b>Datos de ejemplo.</b> Cuando abras esta página desde tu atajo "Mi app" verás tus datos reales.</div>';
+const R={};
+R.hoy=()=>{document.getElementById('demoHoy').innerHTML=DEMO?demoMsg:'';
+ document.getElementById('hola').textContent=new Date().getHours()<14?'Buenos días':'Hola';
+ document.getElementById('fechaDatos').textContent='Datos del '+dlabel(last.d);
+ const rv=last.rec,el=document.getElementById('ringRec');
+ el.innerHTML=ring(rv,140,12,'#fff','rgba(255,255,255,.22)')+`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:42px;line-height:1">${rv??'…'}</b><span style="font-size:12px;opacity:.85">${rv!=null?'de 100':'calculando'}</span></div>`;
+ const n=Math.max(0,3-Math.min(base(L,'vfc').length,base(L,'pulso').length));
+ document.getElementById('recTit').textContent=rv==null?'Aprendiendo tu normal':rv>=67?'Estás bien recuperado':rv>=34?'Recuperación a medias':'Tu cuerpo necesita descanso';
+ document.getElementById('recTxt').textContent=rv==null?(n?`Necesito ${n} día${n>1?'s':''} más de datos para compararte contigo mismo.`:'Falta la variabilidad o el pulso de hoy.'):rv>=67?'Hoy puedes entrenar fuerte.':rv>=34?'Entrena a ritmo moderado.':'Mejor un día suave: camina y duerme más.';
+ const st=[['Sueño',hm(last.sueno),'sueno'],['Pasos',fmt(last.pasos),'progreso'],['Variabilidad',last.vfc!=null?fmt(last.vfc)+' ms':'—','recup'],['Pulso en reposo',last.pulso!=null?fmt(last.pulso)+' ppm':'—','recup'],['Ejercicio',last.ejercicio!=null?fmt(last.ejercicio)+' min':'—','progreso'],['Escaleras',last.pisos!=null?fmt(last.pisos)+' pisos':'—','ciencia']];
+ document.getElementById('hoyStats').innerHTML=st.map(([k,v,g])=>`<button class="glass" data-go="${g}"><p class="k">${k}</p><p class="v" style="font-size:20px">${v}</p></button>`).join('');
+ const hv=base(L,'vfc'),tips=[];
+ if(last.sueno!=null&&last.sueno<7)tips.push(`Anoche dormiste ${hm(last.sueno)}. Acostarte 30 minutos antes te acercaría a las 7–8 h.`);
+ if(rv!=null&&rv<34)tips.push('Tu variabilidad está baja y tu pulso alto respecto a tu media: hoy prioriza descansar.');
+ if(last.luz!=null&&last.luz<30)tips.push('Hoy llevas poca luz de día. 10–20 minutos fuera por la mañana ayudan al sueño y al ánimo.');
+ if(!tips.length)tips.push(rv!=null&&rv>=67?'Buen día para un entreno exigente. Recuerda que la recuperación también se entrena durmiendo.':'Mantén tus rutinas: horario de sueño regular, pasos y algo de luz por la mañana.');
+ document.getElementById('tip').innerHTML='<b>Consejo:</b> '+esc(tips[0]);};
+
+R.recup=()=>{const t=last,i=L;document.getElementById('rTit').textContent=t.rec!=null?`${t.rec} · ${word(t.rec)[0]}`:'Recuperación';
+ const sig=(n,f,unit,inv,ex)=>{const b=base(i,f),v=t[f];if(v==null||b.length<3)return `<div class="card"><div class="h"><p class="n">${n}</p><b>${v!=null?fmt(v,f==='vfc'?1:0)+unit:'—'}</b></div><p class="ex">Necesito al menos 3 días de historial para tu rango normal.</p></div>`;
+  const m=mean(b),s=sd(b)||1,a=m-.5*s,bb=m+.5*s,lo=Math.min(v,m-2*s),hi=Math.max(v,m+2*s),pc=q=>((q-lo)/(hi-lo)*100).toFixed(1);
+  const st=v>bb?(inv?'Más alto de lo normal: tu cuerpo está algo cargado.':'Por encima de tu normal: buena señal.'):v<a?(inv?'Más bajo de lo normal: buena señal.':'Por debajo de tu normal: tu cuerpo está cargado.'):'Dentro de tu rango normal.';
+  return `<div class="card"><div class="h"><p class="n">${n}</p><b style="font-size:20px">${fmt(v,f==='vfc'?1:0)}${unit}</b></div><div class="band" aria-hidden="true"><span class="nr" style="left:${pc(a)}%;width:${pc(bb)-pc(a)}%"></span><i style="left:${pc(v)}%"></i></div><div class="tiny"><span>Más bajo</span><span style="color:var(--ok);font-weight:600">Tu normal: ${fmt(a,0)}–${fmt(bb,0)}</span><span>Más alto</span></div><p class="ex">${st} ${ex}</p></div>`;};
+ document.getElementById('rparts').innerHTML=sig('Variabilidad del pulso','vfc',' ms',false,'Más alta suele indicar que tu sistema nervioso está descansado.')+sig('Pulso en reposo','pulso',' ppm',true,'Más bajo suele indicar que tu corazón trabaja menos.')+`<div class="card"><div class="h"><p class="n">Sueño</p><b style="font-size:20px">${hm(t.sueno)}</b></div><p class="ex">${t.sueno==null?'Sin datos de sueño de anoche.':t.sueno>=7?'Has dormido lo recomendado para un adulto (7 h o más).':'Por debajo de las 7 h recomendadas para un adulto.'}</p></div>`;};
+
+const weeks=()=>{const out=[];const end=new Date();for(let w=7;w>=0;w--){const e=new Date(end);e.setDate(end.getDate()-w*7);const s=new Date(e);s.setDate(e.getDate()-6);const a=iso(s),b=iso(e);out.push(days.filter(x=>x.d>=a&&x.d<=b));}return out;};
+R.progreso=()=>{document.getElementById('demoProg').innerHTML=DEMO?demoMsg:'';const W=weeks();
+ const S=[['Recuperación media','rec','','up','#E8561F',0,'Cuanto más alta, mejor te recuperas de un día para otro.'],['Horas de sueño','sueno',' h','up','#7A2410',1,'Lo recomendado para un adulto son 7 h o más.'],['Pulso en reposo','pulso',' ppm','down','#C23A14',0,'Aquí, bajar es bueno: tu corazón trabaja menos en reposo.'],['Variabilidad del pulso','vfc',' ms','up','#3F7FAE',0,'Si sube, tu cuerpo se adapta mejor al estrés.'],['Pasos al día','pasos','','up','#E8561F',0,'Media diaria de cada semana.'],['Minutos de ejercicio a la semana','ejercicio',' min','bar','#F2B59A',0,'La línea discontinua son los 150 minutos semanales que recomienda la OMS.'],['VO2 máx','vo2','','up','#3FAE5C',1,'Tu forma aeróbica, según el Apple Watch.']];
+ document.getElementById('plots').innerHTML=S.map(([n,f,u,dir,col,dec,ex])=>{const d=W.map(w=>{const a=vals(w,f);return a.length?(dir==='bar'?a.reduce((s,x)=>s+x,0):mean(a)):null;});const pts=d.filter(v=>v!=null);
+  let chip='';if(pts.length>1){const ch=pts[pts.length-1]-pts[0],good=dir==='down'?ch<0:ch>0,c=Math.abs(ch)<1e-9?['#EDE3DC','var(--mut)']:good?['var(--okb)','var(--ok)']:['var(--badb)','var(--bad)'];chip=`<span class="pill" style="background:${c[0]};color:${c[1]}">${ch>0?'▲':ch<0?'▼':'='} ${fmt(Math.abs(ch),dec)}${u}</span>`;}
+  return `<div class="card"><div class="h"><div><p class="n">${n}</p><p style="margin:2px 0 0;font-size:24px;font-weight:700">${pts.length?fmt(pts[pts.length-1],dec)+u:'—'}</p></div>${chip}</div>${plot(d,col,dir==='bar',dir==='bar'?150:null)}<div class="wk">${W.map((w,i)=>`<span>${i===7?'Esta':'S'+(i+1)}</span>`).join('')}</div><p class="ex">${ex}</p></div>`;}).join('');};
+
+R.sueno=()=>{const t=last,s30=vals(last30,'sueno'),m=mean(s30);document.getElementById('sTit').textContent='Noche que terminó el '+dlabel(t.d);
+ const sc=t.sueno!=null?Math.round(Math.min(100,t.sueno/8*100)):null;
+ let h=card('Sueño de anoche',sc,t.sueno==null?'Sin datos de sueño.':`Dormiste ${hm(t.sueno)} de las 8 h que usamos como objetivo.`,hm(t.sueno));
+ if(t.profundo!=null||t.rem!=null){const tot=t.sueno||1,pd=(t.profundo||0)/tot*100,pr=(t.rem||0)/tot*100;
+  h+=`<div class="card"><p class="n">Fases</p><div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:12px 0 6px;background:#F2B59A"><span style="width:${pd}%;background:#7A2410"></span><span style="width:${pr}%;background:#E8561F"></span></div><div class="tiny" style="justify-content:flex-start;gap:14px;flex-wrap:wrap"><span>Profundo ${hm(t.profundo)} (${fmt(pd)} %)</span><span>REM ${hm(t.rem)} (${fmt(pr)} %)</span><span>Ligero: el resto</span></div><p class="ex">El sueño profundo ayuda a reparar el cuerpo y el REM a ordenar la memoria.</p></div>`;}
+ if(s30.length>2){const dev=sd(s30);h+=`<div class="card"><p class="n">Tus últimos 30 días</p><div class="row"><span>Media por noche</span><b>${hm(m)}</b></div><div class="row"><span>Noches de 7 h o más</span><b>${s30.filter(x=>x>=7).length} de ${s30.length}</b></div><div class="row"><span>Cuánto varía de una noche a otra</span><b>± ${hm(dev)}</b></div><p class="ex">Dormir de forma regular se ha asociado a menor riesgo de mortalidad incluso más que dormir muchas horas (Windred et al., Sleep 2023).</p></div>`;}
+ document.getElementById('sBody').innerHTML=h;};
+
+R.ciencia=()=>{const a=f=>avg30(f),out=[];const age=+P.edad||30,stepT=age>=60?[6000,8000]:[8000,10000];
+ const push=(n,v,ok,f,src,you)=>out.push(`<div class="card"><div class="h"><p class="n">${n}</p><b style="font-size:18px;text-align:right">${v}</b></div><p class="ex"><b>Qué dice el estudio:</b> ${f}</p>${you?`<p class="ex" style="color:${ok?'var(--ok)':'#C23A14'};font-weight:600">${you}</p>`:''}<p class="src">${src}</p></div>`);
+ const ps=a('pasos');if(ps!=null)push('Pasos al día',fmt(ps),ps>=stepT[0],`Más pasos se asociaron a menos riesgo de muerte, hasta ${fmt(stepT[0])}–${fmt(stepT[1])} al día en personas de tu edad.`,'Paluch et al., Lancet Public Health 2022',ps>=stepT[0]?'Estás en la franja de máximo beneficio.':`Te faltan unos ${fmt(stepT[0]-ps)} pasos al día para llegar.`);
+ const pu=a('pulso');if(pu!=null)push('Pulso en reposo',fmt(pu)+' ppm',pu<70,'Cada 10 pulsaciones más en reposo se asociaron a un 9 % más de riesgo de muerte por cualquier causa.','Zhang et al., CMAJ 2016',pu<60?'Estás en la zona más baja: buena señal.':pu<80?'Estás en la zona intermedia del estudio.':'Estás por encima de 80, la zona de más riesgo del estudio.');
+ const vo=lastVal('vo2');if(vo)push('Forma aeróbica (VO2 máx)',fmt(vo.v,1),true,'Tener poca forma aeróbica se asoció a un riesgo comparable o mayor que fumar o tener diabetes, y no se encontró un límite al beneficio de mejorarla.','Mandsager et al., JAMA Network Open 2018','Cada punto que subas cuenta: el ejercicio aeróbico es lo que más lo mejora.');
+ const pi=a('pisos');if(pi!=null)push('Pisos subidos al día',fmt(pi,1),pi>=5,'Subir más de 5 tramos de escaleras (unos 50 escalones) al día se asoció a un 20 % menos de riesgo cardiovascular.','Song et al., Atherosclerosis 2023',pi>=5?'Ya lo cumples.':'Sube por las escaleras en vez del ascensor para llegar a 5.');
+ const lu=a('luz');if(lu!=null)push('Luz del día',fmt(lu)+' min',lu>=30,'Más luz durante el día se asoció a menos riesgo de depresión y otros trastornos.','Burns et al., Nature Mental Health 2023',lu>=30?'Buena exposición.':'Sal 10–20 minutos más por la mañana.');
+ const W=weeks();const ex=vals(W[7],'ejercicio');if(ex.length)push('Ejercicio esta semana',fmt(ex.reduce((s,x)=>s+x,0))+' min',ex.reduce((s,x)=>s+x,0)>=150,'La OMS recomienda al menos 150 minutos semanales de actividad moderada. Concentrarlos en 1–2 días se asoció a beneficios cardiovasculares parecidos a repartirlos.','OMS · Khurshid et al., JAMA 2023',ex.reduce((s,x)=>s+x,0)>=150?'Objetivo cumplido.':`Te faltan ${fmt(150-ex.reduce((s,x)=>s+x,0))} min.`);
+ const sl=a('sueno');if(sl!=null)push('Horas de sueño',hm(sl),sl>=7,'La regularidad del sueño predijo el riesgo de mortalidad mejor que las horas totales; aun así, se recomiendan 7 h o más en adultos.','Windred et al., Sleep 2023',sl>=7?'Duermes lo recomendado.':'Por debajo de 7 h de media.');
+ document.getElementById('sci').innerHTML=out.join('')||'<div class="empty">Aún no hay datos suficientes.</div>';};
+
+R.cuerpo=()=>{const pe=lastVal('peso'),gr=lastVal('grasa'),h=(+P.alt||170)/100,m=P.sexo==='Hombre';
+ document.getElementById('cTit').textContent=pe?'Última pesada: '+dlabel(pe.d):'Aún no hay pesadas registradas';let out='';
+ if(pe){const bmi=pe.v/h/h,pp=prevVal('peso',pe.d);out+=`<div class="g2"><div class="card" style="margin:0"><p class="tiny" style="display:block;margin:0">Peso</p><p style="margin:4px 0 0;font-size:22px;font-weight:700">${fmt(pe.v,1)} kg</p><p class="tiny" style="display:block;margin:2px 0 0">${pp?`${pe.v-pp.v>0?'+':''}${fmt(pe.v-pp.v,1)} kg desde la anterior`:'Primera pesada'}</p></div><div class="card" style="margin:0"><p class="tiny" style="display:block;margin:0">IMC</p><p style="margin:4px 0 0;font-size:22px;font-weight:700">${fmt(bmi,1)}</p><p class="tiny" style="display:block;margin:2px 0 0">Sano: 18,5–24,9</p></div></div>`;
+  out+=`<div class="card" style="margin-top:10px"><p class="n">Peso sano para tu altura</p><p style="margin:6px 0 0;font-size:22px;font-weight:700">${fmt(18.5*h*h)}–${fmt(24.9*h*h)} kg</p><p class="ex">Según la OMS (IMC 18,5–24,9). El IMC no distingue músculo de grasa: mira también tu % de grasa.</p></div>`;}
+ if(gr){const rng=m?[10,20]:[18,28],lean=pe?pe.v*(1-gr.v/100):null,pg=prevVal('grasa',gr.d);
+  out+=`<div class="card"><div class="h"><p class="n">Grasa corporal</p><b style="font-size:22px">${fmt(gr.v,1)} %</b></div><p class="ex">Rango orientativo para ${m?'hombres':'mujeres'} adultos: ${rng[0]}–${rng[1]} %. ${gr.v<rng[0]?'Estás por debajo.':gr.v>rng[1]?'Estás por encima.':'Estás dentro.'}${pg?` Cambio desde la medición anterior: ${gr.v-pg.v>0?'+':''}${fmt(gr.v-pg.v,1)} puntos.`:''}</p></div>`;
+  if(lean)out+=`<div class="card"><p class="n">Lo que necesita tu cuerpo</p><div class="g2" style="margin-top:10px"><div><b style="font-size:22px">${fmt(lean,1)} kg</b><p class="tiny" style="display:block;margin:0">masa magra (músculo, huesos, agua)</p></div><div><b style="font-size:22px">${fmt(pe.v*1.6)} g</b><p class="tiny" style="display:block;margin:0">de proteína al día si entrenas fuerza</p></div></div><p class="src">Por encima de ~1,6 g/kg al día no se observó más ganancia de músculo (Morton et al., Br J Sports Med 2018).</p></div>`;}
+ if(!pe&&!gr)out='<div class="empty">Cuando te peses con tu báscula y se sincronice con Salud, aparecerá aquí.</div>';
+ document.getElementById('cBody').innerHTML=out;};
+
+/* ================= Puntos ================= */
+const RULES=[['Recuperación en verde (67 o más)',10],['Dormir 7 h o más',15],['Superar tu media de pasos de 30 días',10],['Llegar a 150 min de ejercicio en la semana',50],['Subir tu VO2 máx respecto a la medición anterior',60]];
+const earned=()=>{const ev=[];days.forEach((x,i)=>{if(x.rec!=null&&x.rec>=67)ev.push([x.d,'Recuperación en verde',10]);if(x.sueno!=null&&x.sueno>=7)ev.push([x.d,'Dormiste 7 h o más',15]);const b=base(i,'pasos');if(x.pasos!=null&&b.length>=3&&x.pasos>mean(b))ev.push([x.d,'Superaste tu media de pasos',10]);if(x.vo2!=null){const pv=prevVal('vo2',x.d);if(pv&&x.vo2>pv.v)ev.push([x.d,'Subiste tu VO2 máx',60]);}});
+ const byW={};days.forEach(x=>{const d=new Date(x.d+'T12:00:00');const mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));const k=iso(mon);byW[k]=(byW[k]||0)+(x.ejercicio||0);});Object.entries(byW).forEach(([k,v])=>{if(v>=150){const e=new Date(k+'T12:00:00');e.setDate(e.getDate()+6);ev.push([iso(e)>last.d?last.d:iso(e),'150 min de ejercicio en la semana',50]);}});
+ return ev.sort((a,b)=>b[0].localeCompare(a[0]));};
+let RW=store.get('miappRW',[['Siesta de 30 min',80],['Peli en el sofá',100],['Chocolate',120],['Postre',150],['Cerveza o copa',150],['Dormir hasta tarde',180],['Día de descanso total',200],['Cheat meal',300]]);
+let SPENT=store.get('miappSpent',[]);
+const EV=earned();
+const balance=()=>EV.reduce((s,e)=>s+e[2],0)-SPENT.reduce((s,e)=>s+e[2],0);
+R.premios=()=>{const b=balance();document.querySelectorAll('.ptsN').forEach(e=>e.textContent=fmt(b));
+ const wk=iso(new Date(Date.now()-6*864e5));document.getElementById('ptsWeek').textContent=`+${fmt(EV.filter(e=>e[0]>=wk).reduce((s,e)=>s+e[2],0))} en los últimos 7 días`;
+ document.getElementById('rwl').innerHTML=RW.map(([n,c],i)=>`<div class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><p style="margin:0;font-weight:600">${esc(n)}</p><p style="margin:2px 0 0;font-size:13px;font-weight:700;color:#C23A14">${fmt(c)} pts</p></div><button class="btn" style="min-height:40px;font-size:13px;${b<c?'background:#EDE3DC;color:#6B5E56':''}" data-rd="${i}">${b<c?'Faltan '+fmt(c-b):'Canjear'}</button></div>`).join('');
+ document.getElementById('rules').innerHTML=RULES.map(([a,p])=>`<div class="row"><span>${a}</span><b style="color:var(--ok);white-space:nowrap">+${p}</b></div>`).join('');
+ const H=[...SPENT.map(e=>[e[0],'Canjeado: '+e[1],-e[2]]),...EV].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12);
+ document.getElementById('hist').innerHTML=H.length?H.map(([d,t,p])=>`<div class="row"><span><span style="color:var(--mut)">${d.slice(8)}/${d.slice(5,7)} · </span>${esc(t)}</span><b style="white-space:nowrap;color:${p<0?'var(--bad)':'var(--ok)'}">${p>0?'+':'−'}${fmt(Math.abs(p))}</b></div>`).join(''):'<p class="ex" style="margin:0">Aún no has ganado puntos.</p>';};
+
+/* ================= Onboarding ================= */
+const Q=[{k:'edad',t:'¿Cuántos años tienes?',w:'Para comparar tus datos con los estudios hechos en gente de tu edad.',n:[14,99,'años']},{k:'sexo',t:'¿Cuál es tu sexo?',w:'Los rangos sanos de grasa corporal cambian entre hombres y mujeres.',o:['Hombre','Mujer']},{k:'alt',t:'¿Cuánto mides?',w:'Para calcular tu IMC y tu peso sano.',n:[120,220,'cm']},{k:'fuma',t:'¿Fumas?',w:'Lo usaremos para tus consejos.',o:['No','Lo dejé','A veces','Sí, a diario']},{k:'alc',t:'¿Cuántas copas bebes a la semana?',w:'Lo usaremos para tus consejos.',o:['0','1–3','4–10','Más de 10']},{k:'obj',t:'¿Qué buscas sobre todo?',w:'Para ordenar tus consejos.',o:['Dormir mejor','Ponerme en forma','Perder grasa','Menos estrés']}];
+let qi=0;const A={...P};const onb=document.getElementById('onb');
+const qDraw=()=>{const q=Q[qi];document.getElementById('pg').style.width=((qi+1)/Q.length*100)+'%';document.getElementById('qn').textContent=`Pregunta ${qi+1} de ${Q.length}`;document.getElementById('qt').textContent=q.t;document.getElementById('qw').textContent=q.w;
+ document.getElementById('qb').innerHTML=q.o?q.o.map(o=>`<button data-o="${o}" style="display:block;width:100%;min-height:56px;border-radius:18px;background:${A[q.k]===o?'#FDE6DA':'#fff'};border:2px solid ${A[q.k]===o?'var(--or)':'transparent'};font-size:16px;font-weight:600;text-align:left;padding:0 18px;margin-bottom:10px">${o}</button>`).join(''):`<div style="display:flex;align-items:center;justify-content:center;gap:16px"><button data-d="-1" aria-label="Menos" style="width:56px;height:56px;border-radius:28px;background:#fff;font-size:26px;color:#C23A14">−</button><input id="qnum" type="number" inputmode="numeric" value="${A[q.k]}" aria-label="${q.t}" style="width:120px;font:700 48px 'Plus Jakarta Sans',sans-serif;text-align:center;border:none;background:none"><button data-d="1" aria-label="Más" style="width:56px;height:56px;border-radius:28px;background:#fff;font-size:26px;color:#C23A14">+</button></div><p style="text-align:center;color:var(--mut)">${q.n[2]}</p>`;
+ document.getElementById('qback').style.visibility=qi?'visible':'hidden';document.getElementById('qnext').textContent=qi===Q.length-1?'Empezar':'Siguiente';};
+const qSave=()=>{const q=Q[qi];if(q.n){const v=Math.round(+document.getElementById('qnum').value);A[q.k]=clamp(v||A[q.k],q.n[0],q.n[1]);}};
+onb.addEventListener('click',e=>{const o=e.target.closest('[data-o]');if(o){A[Q[qi].k]=o.dataset.o;qDraw();return;}const d=e.target.closest('[data-d]');if(d){const q=Q[qi],i=document.getElementById('qnum');i.value=clamp((+i.value||0)+(+d.dataset.d),q.n[0],q.n[1]);return;}
+ if(e.target.closest('#qback')){qSave();qi--;qDraw();return;}if(e.target.closest('#qnext')){qSave();if(qi<Q.length-1){qi++;qDraw();}else{Object.assign(P,A);store.set('miappP',P);onb.classList.remove('on');renderAll();}}});
+const openOnb=()=>{qi=0;Object.assign(A,P);qDraw();onb.classList.add('on');};
+
+/* ================= Navegación ================= */
+const renderAll=()=>{Object.values(R).forEach(f=>{try{f()}catch(err){console.error(err)}});};
+const tabs=[...document.querySelectorAll('.tab button')];
+const go=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const t=['recup','premios'].includes(id)?'hoy':id;tabs.forEach(b=>b.classList.toggle('on',b.dataset.go===t));window.scrollTo(0,0);};
+document.getElementById('app').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return;}
+ const rd=e.target.closest('[data-rd]');if(rd){const r=RW[+rd.dataset.rd];if(balance()>=r[1]){SPENT.push([iso(new Date()),r[0],r[1]]);store.set('miappSpent',SPENT);R.premios();rd.textContent='¡Disfrútalo!';}return;}
+ const ac=e.target.closest('[data-act]');if(ac){const a=ac.dataset.act;if(a==='onb')openOnb();if(a==='info'){document.getElementById('infoStat').innerHTML=`<p class="n">Estado</p><div class="row"><span>Días guardados</span><b>${DEMO?0:days.length}</b></div><div class="row"><span>Primer día</span><b>${DEMO?'—':days[0].d}</b></div><div class="row"><span>Último día</span><b>${DEMO?'—':last.d}</b></div><div class="row"><span>Última vez que llegaron datos</span><b>${(store.get('miappLast','')||'—').slice(0,16).replace('T',' ')}</b></div>`;document.getElementById('info').classList.add('on');}
+  if(a==='borrar'&&ac.dataset.sure){try{['miappD','miappLast','miappSpent'].forEach(k=>localStorage.removeItem(k))}catch(err){}location.reload();}else if(a==='borrar'){ac.dataset.sure='1';ac.textContent='Toca otra vez para confirmar';}return;}
+ if(e.target.closest('[data-close]'))document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));});
+document.getElementById('addf').addEventListener('submit',e=>{e.preventDefault();const n=document.getElementById('nrw').value.trim(),c=clamp(Math.round(+document.getElementById('nrp').value/10)*10||150,10,3000);if(!n)return;RW.push([n,c]);RW.sort((a,b)=>a[1]-b[1]);store.set('miappRW',RW);document.getElementById('nrw').value='';R.premios();});
+
+renderAll();
+if(!store.get('miappP',null))openOnb();
+window.__miapp={days,DEMO,fromLink,balance};
+}
+</script>
+</body>
+</html>
