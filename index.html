@@ -174,7 +174,6 @@ const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse
 
 const num=s=>{if(s==null)return null;s=String(s).replace(/[\s ]/g,'').replace(/[^0-9.,\-]/g,'');if(!s)return null;
  if(/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'').replace(',','.');
- else if(/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)&&!/,\d{1,2}$/.test(s))s=s.replace(/,/g,'');
  else s=s.replace(',','.');
  const n=parseFloat(s);return isFinite(n)?n:null;};
 const hours=v=>v==null?null:v>2000?v/3600:v>24?v/60:v;
