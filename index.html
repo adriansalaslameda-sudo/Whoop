@@ -6,14 +6,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi salud">
-<meta name="theme-color" content="#C9431A">
+<meta name="theme-color" content="#B84A22">
 <title>Mi salud</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root{--or:#E8561F;--cream:#F7F4F1;--ink:#1F1A17;--mut:#6B5E56;--ok:#1d5b1a;--okb:#E5F4E4;--mid:#7a4b00;--midb:#F9EEDA;--bad:#9b1c1c;--badb:#FBEBEB}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;-webkit-text-size-adjust:100%}
-button{font:inherit;cursor:pointer;border:none;color:inherit}
+button{font:inherit;cursor:pointer;border:none;color:inherit;-webkit-user-select:none;user-select:none}
+html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .25s}
+body{overscroll-behavior-y:none}
 button:focus-visible,a:focus-visible{outline:3px solid #FFC7A8;outline-offset:2px}
 .app{max-width:480px;margin:0 auto;min-height:100vh;position:relative}
 .scr{display:none;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 100px);min-height:100vh}
@@ -59,11 +61,11 @@ h2{margin:24px 0 10px;font-size:17px;font-weight:600}
 <section class="scr warm on" id="hoy">
   <div id="demoHoy"></div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-    <div><h1 id="hola">Hola</h1><p class="sub" id="fechaDatos"></p></div>
+    <div><h1 id="hola">Hola</h1><p class="sub" id="fechaDatos"></p><p class="sub" id="actualizado" style="font-size:12px;margin-top:2px"></p></div>
     <button data-go="premios" style="background:#fff;color:#B23A12;font-weight:700;font-size:14px;padding:0 14px;height:44px;border-radius:22px;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="#E8561F" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg><span class="ptsN">0</span> pts</button>
   </div>
   <div style="display:flex;align-items:center;gap:18px">
-    <button data-go="recup" aria-label="Ver el detalle de tu recuperación" style="background:none;padding:0"><div id="ringRec" style="position:relative;width:140px;height:140px"></div></button>
+    <button data-go="recup" aria-label="Ver el detalle de tu recuperación" style="background:none;padding:0;flex:none"><div id="ringRec" style="position:relative;width:140px;height:140px"></div></button>
     <div>
       <p class="k">Recuperación</p>
       <p style="margin:4px 0 0;font-size:21px;font-weight:600;line-height:1.2" id="recTit"></p>
@@ -198,7 +200,7 @@ if(DEMO){let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;const 
 
 const days=Object.keys(DB).sort().map(d=>({d,...DB[d]}));
 const last=days[days.length-1];
-const P=Object.assign({edad:30,sexo:'Hombre',alt:178,fuma:'No',alc:'1–3',obj:'Ponerme en forma'},store.get('miappP',{}));
+const P=Object.assign({nombre:'',edad:30,sexo:'Hombre',alt:178,fuma:'No',alc:'1–3',obj:'Ponerme en forma'},store.get('miappP',{}));
 
 /* ================= Cálculos ================= */
 const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
@@ -215,7 +217,7 @@ const last30=days.slice(-30);
 const avg30=f=>{const a=vals(last30,f);return a.length?mean(a):null;};
 const lastVal=f=>{for(let i=L;i>=0;i--)if(days[i][f]!=null)return {v:days[i][f],d:days[i].d};return null;};
 const prevVal=(f,before)=>{for(let i=L;i>=0;i--)if(days[i][f]!=null&&days[i].d<before)return {v:days[i][f],d:days[i].d};return null;};
-const fmt=(v,dec=0)=>v==null?'—':Number(v).toLocaleString('es-ES',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+const fmt=(v,dec=0)=>v==null?'—':Number(v).toLocaleString('de-DE',{minimumFractionDigits:dec,maximumFractionDigits:dec});
 const hm=h=>{if(h==null)return '—';const m=Math.round(h*60);return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`;};
 const word=v=>v==null?['Sin datos','#EDE3DC','#6B5E56']:v>=67?['Bien','var(--okb)','var(--ok)']:v>=34?['Regular','var(--midb)','var(--mid)']:['Mal','var(--badb)','var(--bad)'];
 const badge=v=>{const[w,b,c]=word(v);return `<span class="pill" style="background:${b};color:${c}">${w}</span>`;};
@@ -235,7 +237,8 @@ const card=(n,v,ex,det)=>`<div class="card"><div class="h"><div><p class="n">${n
 const demoMsg='<div class="demo"><b>Datos de ejemplo.</b> Cuando abras esta página desde tu atajo "Mi app" verás tus datos reales.</div>';
 const R={};
 R.hoy=()=>{document.getElementById('demoHoy').innerHTML=DEMO?demoMsg:'';
- document.getElementById('hola').textContent=new Date().getHours()<14?'Buenos días':'Hola';
+ const hr=new Date().getHours(),nm=(P.nombre||'').trim();document.getElementById('hola').textContent=(hr<6?'Hola':hr<14?'Buenos días':hr<21?'Buenas tardes':'Buenas noches')+(nm?', '+nm:'');
+ const lu=store.get('miappLast','');let upd='';if(!DEMO&&lu){const mins=Math.round((Date.now()-new Date(lu))/60000);upd=mins<2?'Actualizado ahora mismo':mins<60?`Actualizado hace ${mins} min`:mins<1440?`Actualizado hace ${Math.round(mins/60)} h`:'Sin actualizar desde hace días · abre desde tu icono Mi app';}document.getElementById('actualizado').textContent=upd;
  document.getElementById('fechaDatos').textContent='Datos del '+dlabel(last.d);
  const rv=last.rec,el=document.getElementById('ringRec');
  el.innerHTML=ring(rv,140,12,'#fff','rgba(255,255,255,.22)')+`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:42px;line-height:1">${rv??'…'}</b><span style="font-size:12px;opacity:.85">${rv!=null?'de 100':'calculando'}</span></div>`;
@@ -311,12 +314,12 @@ R.premios=()=>{const b=balance();document.querySelectorAll('.ptsN').forEach(e=>e
  document.getElementById('hist').innerHTML=H.length?H.map(([d,t,p])=>`<div class="row"><span><span style="color:var(--mut)">${d.slice(8)}/${d.slice(5,7)} · </span>${esc(t)}</span><b style="white-space:nowrap;color:${p<0?'var(--bad)':'var(--ok)'}">${p>0?'+':'−'}${fmt(Math.abs(p))}</b></div>`).join(''):'<p class="ex" style="margin:0">Aún no has ganado puntos.</p>';};
 
 /* ================= Onboarding ================= */
-const Q=[{k:'edad',t:'¿Cuántos años tienes?',w:'Para comparar tus datos con los estudios hechos en gente de tu edad.',n:[14,99,'años']},{k:'sexo',t:'¿Cuál es tu sexo?',w:'Los rangos sanos de grasa corporal cambian entre hombres y mujeres.',o:['Hombre','Mujer']},{k:'alt',t:'¿Cuánto mides?',w:'Para calcular tu IMC y tu peso sano.',n:[120,220,'cm']},{k:'fuma',t:'¿Fumas?',w:'Lo usaremos para tus consejos.',o:['No','Lo dejé','A veces','Sí, a diario']},{k:'alc',t:'¿Cuántas copas bebes a la semana?',w:'Lo usaremos para tus consejos.',o:['0','1–3','4–10','Más de 10']},{k:'obj',t:'¿Qué buscas sobre todo?',w:'Para ordenar tus consejos.',o:['Dormir mejor','Ponerme en forma','Perder grasa','Menos estrés']}];
+const Q=[{k:'nombre',t:'¿Cómo te llamas?',w:'Solo para saludarte. Se queda en tu móvil.',txt:1},{k:'edad',t:'¿Cuántos años tienes?',w:'Para comparar tus datos con los estudios hechos en gente de tu edad.',n:[14,99,'años']},{k:'sexo',t:'¿Cuál es tu sexo?',w:'Los rangos sanos de grasa corporal cambian entre hombres y mujeres.',o:['Hombre','Mujer']},{k:'alt',t:'¿Cuánto mides?',w:'Para calcular tu IMC y tu peso sano.',n:[120,220,'cm']},{k:'fuma',t:'¿Fumas?',w:'Lo usaremos para tus consejos.',o:['No','Lo dejé','A veces','Sí, a diario']},{k:'alc',t:'¿Cuántas copas bebes a la semana?',w:'Lo usaremos para tus consejos.',o:['0','1–3','4–10','Más de 10']},{k:'obj',t:'¿Qué buscas sobre todo?',w:'Para ordenar tus consejos.',o:['Dormir mejor','Ponerme en forma','Perder grasa','Menos estrés']}];
 let qi=0;const A={...P};const onb=document.getElementById('onb');
 const qDraw=()=>{const q=Q[qi];document.getElementById('pg').style.width=((qi+1)/Q.length*100)+'%';document.getElementById('qn').textContent=`Pregunta ${qi+1} de ${Q.length}`;document.getElementById('qt').textContent=q.t;document.getElementById('qw').textContent=q.w;
- document.getElementById('qb').innerHTML=q.o?q.o.map(o=>`<button data-o="${o}" style="display:block;width:100%;min-height:56px;border-radius:18px;background:${A[q.k]===o?'#FDE6DA':'#fff'};border:2px solid ${A[q.k]===o?'var(--or)':'transparent'};font-size:16px;font-weight:600;text-align:left;padding:0 18px;margin-bottom:10px">${o}</button>`).join(''):`<div style="display:flex;align-items:center;justify-content:center;gap:16px"><button data-d="-1" aria-label="Menos" style="width:56px;height:56px;border-radius:28px;background:#fff;font-size:26px;color:#C23A14">−</button><input id="qnum" type="number" inputmode="numeric" value="${A[q.k]}" aria-label="${q.t}" style="width:120px;font:700 48px 'Plus Jakarta Sans',sans-serif;text-align:center;border:none;background:none"><button data-d="1" aria-label="Más" style="width:56px;height:56px;border-radius:28px;background:#fff;font-size:26px;color:#C23A14">+</button></div><p style="text-align:center;color:var(--mut)">${q.n[2]}</p>`;
+ document.getElementById('qb').innerHTML=q.txt?`<input id="qtxt" value="${esc(A[q.k]||'')}" maxlength="30" autocomplete="given-name" aria-label="${q.t}" placeholder="Tu nombre" style="width:100%;min-height:56px;border-radius:18px;border:2px solid #E2D6CE;padding:0 18px;font:600 18px 'Plus Jakarta Sans',sans-serif;background:#fff">`:q.o?q.o.map(o=>`<button data-o="${o}" style="display:block;width:100%;min-height:56px;border-radius:18px;background:${A[q.k]===o?'#FDE6DA':'#fff'};border:2px solid ${A[q.k]===o?'var(--or)':'transparent'};font-size:16px;font-weight:600;text-align:left;padding:0 18px;margin-bottom:10px">${o}</button>`).join(''):`<div style="display:flex;align-items:center;justify-content:center;gap:16px"><button data-d="-1" aria-label="Menos" style="width:56px;height:56px;border-radius:28px;background:#fff;font-size:26px;color:#C23A14">−</button><input id="qnum" type="number" inputmode="numeric" value="${A[q.k]}" aria-label="${q.t}" style="width:120px;font:700 48px 'Plus Jakarta Sans',sans-serif;text-align:center;border:none;background:none"><button data-d="1" aria-label="Más" style="width:56px;height:56px;border-radius:28px;background:#fff;font-size:26px;color:#C23A14">+</button></div><p style="text-align:center;color:var(--mut)">${q.n[2]}</p>`;
  document.getElementById('qback').style.visibility=qi?'visible':'hidden';document.getElementById('qnext').textContent=qi===Q.length-1?'Empezar':'Siguiente';};
-const qSave=()=>{const q=Q[qi];if(q.n){const v=Math.round(+document.getElementById('qnum').value);A[q.k]=clamp(v||A[q.k],q.n[0],q.n[1]);}};
+const qSave=()=>{const q=Q[qi];if(q.txt){A[q.k]=document.getElementById('qtxt').value.trim();}if(q.n){const v=Math.round(+document.getElementById('qnum').value);A[q.k]=clamp(v||A[q.k],q.n[0],q.n[1]);}};
 onb.addEventListener('click',e=>{const o=e.target.closest('[data-o]');if(o){A[Q[qi].k]=o.dataset.o;qDraw();return;}const d=e.target.closest('[data-d]');if(d){const q=Q[qi],i=document.getElementById('qnum');i.value=clamp((+i.value||0)+(+d.dataset.d),q.n[0],q.n[1]);return;}
  if(e.target.closest('#qback')){qSave();qi--;qDraw();return;}if(e.target.closest('#qnext')){qSave();if(qi<Q.length-1){qi++;qDraw();}else{Object.assign(P,A);store.set('miappP',P);onb.classList.remove('on');renderAll();}}});
 const openOnb=()=>{qi=0;Object.assign(A,P);qDraw();onb.classList.add('on');};
@@ -324,7 +327,8 @@ const openOnb=()=>{qi=0;Object.assign(A,P);qDraw();onb.classList.add('on');};
 /* ================= Navegación ================= */
 const renderAll=()=>{Object.values(R).forEach(f=>{try{f()}catch(err){console.error(err)}});};
 const tabs=[...document.querySelectorAll('.tab button')];
-const go=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const t=['recup','premios'].includes(id)?'hoy':id;tabs.forEach(b=>b.classList.toggle('on',b.dataset.go===t));window.scrollTo(0,0);};
+const paint=id=>{const warm=document.getElementById(id).classList.contains('warm'),c=warm?'#B84A22':'#F7F4F1';document.documentElement.style.background=c;document.body.style.background=c;const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',c);};
+const go=id=>{paint(id);document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const t=['recup','premios'].includes(id)?'hoy':id;tabs.forEach(b=>b.classList.toggle('on',b.dataset.go===t));window.scrollTo(0,0);};
 document.getElementById('app').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return;}
  const rd=e.target.closest('[data-rd]');if(rd){const r=RW[+rd.dataset.rd];if(balance()>=r[1]){SPENT.push([iso(new Date()),r[0],r[1]]);store.set('miappSpent',SPENT);R.premios();rd.textContent='¡Disfrútalo!';}return;}
  const ac=e.target.closest('[data-act]');if(ac){const a=ac.dataset.act;if(a==='onb')openOnb();if(a==='info'){document.getElementById('infoStat').innerHTML=`<p class="n">Estado</p><div class="row"><span>Días guardados</span><b>${DEMO?0:days.length}</b></div><div class="row"><span>Primer día</span><b>${DEMO?'—':days[0].d}</b></div><div class="row"><span>Último día</span><b>${DEMO?'—':last.d}</b></div><div class="row"><span>Última vez que llegaron datos</span><b>${(store.get('miappLast','')||'—').slice(0,16).replace('T',' ')}</b></div>`;document.getElementById('info').classList.add('on');}
@@ -332,8 +336,8 @@ document.getElementById('app').addEventListener('click',e=>{const g=e.target.clo
  if(e.target.closest('[data-close]'))document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));});
 document.getElementById('addf').addEventListener('submit',e=>{e.preventDefault();const n=document.getElementById('nrw').value.trim(),c=clamp(Math.round(+document.getElementById('nrp').value/10)*10||150,10,3000);if(!n)return;RW.push([n,c]);RW.sort((a,b)=>a[1]-b[1]);store.set('miappRW',RW);document.getElementById('nrw').value='';R.premios();});
 
-renderAll();
-if(!store.get('miappP',null))openOnb();
+renderAll();paint('hoy');
+{const sp=store.get('miappP',null);if(!sp||!('nombre' in sp))openOnb();}
 window.__miapp={days,DEMO,fromLink,balance};
 }
 </script>
